@@ -133,7 +133,7 @@ function CertificateTextRender({ element, template, mergeValues }: CertificateTe
         fontSize,
         fontWeight: element.fontWeight,
         fontStyle: element.fontStyle,
-        letterSpacing: `${((element.letterSpacing ?? 0) / template.width) * 100}cqw`,
+        letterSpacing: `${(((element.letterSpacing ?? 0) * fitScale) / template.width) * 100}cqw`,
         lineHeight: element.lineHeight,
         textAlign: element.textAlign,
         textTransform: element.uppercase ? 'uppercase' : undefined,
@@ -275,12 +275,15 @@ export default function CertificatePreview({
   return (
     <div
       ref={canvasRef}
-      className={`template-canvas ${compact ? 'compact' : ''} ${interactive ? 'interactive' : ''} ${className}`.trim()}
-      style={{
-        background: template.background,
-        aspectRatio: `${template.width} / ${template.height}`,
-        containerType: 'inline-size',
-      }}
+      className={`template-canvas ${template.orientation} ${compact ? 'compact' : ''} ${interactive ? 'interactive' : ''} ${className}`.trim()}
+      style={
+        {
+          background: template.background,
+          aspectRatio: `${template.width} / ${template.height}`,
+          containerType: 'inline-size',
+          '--page-ratio': template.width / template.height,
+        } as CSSProperties
+      }
       aria-label={`${template.name} certificate preview`}
       aria-describedby={ariaDescribedBy}
       onPointerDown={(event) => {
@@ -336,7 +339,7 @@ export default function CertificatePreview({
 
             {element.type === 'image' &&
               (() => {
-                const imageSource = element.src ?? (compact ? element.sampleSrc : undefined)
+                const imageSource = element.src ?? element.fallbackSrc ?? (compact ? element.sampleSrc : undefined)
                 return imageSource ? (
                   <img
                     className="image-render"

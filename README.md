@@ -11,9 +11,22 @@ The original single-certificate HTML prototype has been rebuilt with **React + T
 3. **Recipients** — add names manually or import a file. Edit columns to match certificate fields, deselect unwanted rows, and preview each result.
 4. **Export** — export a selected recipient PDF, one combined multi-page PDF, or a ZIP containing individual PDFs.
 
+## Use your own certificate
+
+Choose **Templates → Upload template**. Select a PNG, JPEG, or WebP image up to 8 MB, or an unprotected PDF up to 20 MB. Choose a page for multi-page PDFs. The selected page is rendered locally as a fixed image with a separate, editable recipient name. PDF exports retain the source page size.
+
+1. Select **Place names**. Drag the name, tap its location, or move it with the arrow keys. Hold Shift for larger steps. Use the side handles to adjust the available width.
+2. Open **Recipients** to add a CSV or paste names. Existing recipients stay in the project when you change templates.
+3. Select **Position names** to check different people in the preview. The same placement and styling apply to all enabled recipients. Long names shrink to fit by default.
+4. Choose **Export** to download the certificates. Use **Save template** to reuse your design under **More → My templates**.
+
 ## Recipient imports
 
-Supported import formats:
+In **Recipients**, drop a CSV file, use **Upload CSV**, or paste names and select **Add names**. Use one name per line to preserve commas in names. For a single list separated by commas, choose **Comma separated**. You can also paste spreadsheet cells with a header row using **CSV or spreadsheet**.
+
+Use a `Name` column or separate `First Name` and `Last Name` columns. [Download a sample CSV](public/recipients.csv). Blank cells use any shared values set in the editor. New imports append to the current list by default. **Replace list** asks for confirmation before overwriting rows.
+
+Supported file formats:
 
 - **DOCX** — Word tables are detected and mapped as structured recipient data. If there is no table, non-empty paragraphs/list items are imported as candidate names for review.
 - **CSV** — rows and recognizable headers are imported into editable merge fields.
@@ -87,6 +100,7 @@ npm run build
 ## Main browser-side libraries
 
 - React + TypeScript + Vite
+- PDF.js for local PDF template rendering (lazy-loaded)
 - Mammoth for DOCX extraction (lazy-loaded)
 - html2canvas for certificate rendering (lazy-loaded)
 - jsPDF for PDF generation (lazy-loaded)

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { fromEditorMergeText, getMergeFieldLabel, getTemplateMergeValues, resolveMergeFields, splitMergeText, toEditorMergeText } from './mergeFields'
+import {
+  fromEditorMergeText,
+  getMergeFieldLabel,
+  getTemplateMergeValues,
+  resolveMergeFields,
+  splitMergeText,
+  toEditorMergeText,
+} from './mergeFields'
 import type { CertificateTemplate } from '../types/certificate'
 
 describe('merge field helpers', () => {
@@ -38,7 +45,19 @@ describe('merge field helpers', () => {
       placeholderData: { name: 'RECIPIENT NAME', organization: 'YOUR ORGANIZATION NAME' },
     }
 
-    expect(getTemplateMergeValues(template, undefined, true)).toMatchObject({ name: 'Alexandra Santos', organization: 'Riverdale Academy' })
-    expect(getTemplateMergeValues(template, undefined, false)).toMatchObject({ name: 'RECIPIENT NAME', organization: 'YOUR ORGANIZATION NAME' })
+    expect(
+      getTemplateMergeValues(
+        { ...template, defaults: { organization: 'My school' } },
+        { name: 'Ana', organization: ' ' },
+      ),
+    ).toEqual({ name: 'Ana', organization: 'My school' })
+    expect(getTemplateMergeValues(template, undefined, true)).toMatchObject({
+      name: 'Alexandra Santos',
+      organization: 'Riverdale Academy',
+    })
+    expect(getTemplateMergeValues(template, undefined, false)).toMatchObject({
+      name: 'RECIPIENT NAME',
+      organization: 'YOUR ORGANIZATION NAME',
+    })
   })
 })

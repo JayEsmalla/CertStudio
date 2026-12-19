@@ -11,8 +11,10 @@ import {
   Shapes,
   Smile,
   Trash2,
+  Upload,
   X,
 } from 'lucide-react'
+import TemplateUpload from './TemplateUpload'
 import CertificatePreview from './CertificatePreview'
 import type { CertificateTemplate } from '../types/certificate'
 
@@ -110,6 +112,7 @@ export default function TemplateGallery({
   onUseTemplate,
   onDeleteTemplate,
 }: TemplateGalleryProps) {
+  const [uploading, setUploading] = useState(false)
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState(all)
   const [favorites, setFavorites] = useState(readFavorites)
@@ -148,21 +151,28 @@ export default function TemplateGallery({
     <section className="library">
       <div className="library-hero">
         <h1>Certificate templates</h1>
-        <div className="search-box">
-          <Search size={20} />
-          <input
-            aria-label="Search templates"
-            placeholder="Search by name, style, or occasion"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-          {query && (
-            <button aria-label="Clear search" onClick={() => setQuery('')}>
-              <X size={18} />
-            </button>
-          )}
+        <div className="library-actions">
+          <div className="search-box">
+            <Search size={20} />
+            <input
+              aria-label="Search templates"
+              placeholder="Search by style or occasion"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            {query && (
+              <button aria-label="Clear search" onClick={() => setQuery('')}>
+                <X size={18} />
+              </button>
+            )}
+          </div>
+          <button className="primary-action upload-trigger" onClick={() => setUploading(true)}>
+            <Upload size={18} />
+            Upload template
+          </button>
         </div>
       </div>
+      {uploading && <TemplateUpload onUse={onUseTemplate} onClose={() => setUploading(false)} />}
       <div className="filters" role="group" aria-label="Filter templates">
         {filters.map(({ label, icon: Icon }) => (
           <button key={label} aria-pressed={category === label} onClick={() => setCategory(label)}>

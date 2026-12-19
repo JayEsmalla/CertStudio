@@ -1,5 +1,6 @@
 export type CertificateOrientation = 'landscape' | 'portrait'
 export type CertificateCategory =
+  | 'Uploaded'
   | 'Professional'
   | 'Cute'
   | 'Creative'
@@ -73,6 +74,7 @@ export type CertificateTextElement = CertificateElementBase & {
   uppercase?: boolean
   autoFit?: boolean
   minFontSize?: number
+  preferredWidth?: number
 }
 
 export type CertificateShapeElement = CertificateElementBase & {
@@ -93,6 +95,7 @@ export type CertificateImageElement = CertificateElementBase & {
   type: 'image'
   src?: string
   sampleSrc?: string
+  fallbackSrc?: string
   assetId?: string
   objectFit: 'contain' | 'cover' | 'fill'
   borderRadius?: number
@@ -111,6 +114,9 @@ export type CertificateTemplate = {
   width: number
   height: number
   orientation: CertificateOrientation
+  // Source PDF size in CSS pixels, independent of the editor canvas resolution.
+  printSize?: { width: number; height: number }
+  nameElementId?: string
   background: string
   accent: string
   elements: CertificateElement[]

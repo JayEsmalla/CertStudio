@@ -1,7 +1,9 @@
-import { ArrowRight, Upload, Plus, UserRoundPlus } from 'lucide-react'
+import { ArrowRight, Move, Plus } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import CertificatePreview from './CertificatePreview'
-import { importRecipientFile } from '../services/importRecipients'
+import RecipientImport from './RecipientImport'
+import { uploadedNameField } from '../services/uploadTemplate'
+import { IMPORT_LIMITS } from '../config/limits'
 import { analyzeRecipientIntegrity } from '../services/recipientValidation'
 import { getMergeFieldLabel } from '../utils/mergeFields'
 import type { CertificateTemplate } from '../types/certificate'
@@ -11,6 +13,7 @@ type RecipientsPanelProps = {
   template: CertificateTemplate
   dataset: RecipientDataset
   onChange: (dataset: RecipientDataset) => void
+  onEditor: () => void
   onContinue: () => void
 }
 
@@ -23,10 +26,14 @@ function safeFieldName(value: string, fallback: string) {
   return normalized || fallback
 }
 
-export default function RecipientsPanel({ template, dataset, onChange, onContinue }: RecipientsPanelProps) {
+export default function RecipientsPanel({
+  template,
+  dataset,
+  onChange,
+  onEditor,
+  onContinue,
+}: RecipientsPanelProps) {
   const newRowRef = useRef<HTMLInputElement>(null)
-  const inputRef = useRef<HTMLInputElement>(null)
-  const [isImporting, setIsImporting] = useState(false)
   const [error, setError] = useState('')
   const [previewIndex, setPreviewIndex] = useState(0)
   const [page, setPage] = useState(0)
@@ -42,21 +49,11 @@ export default function RecipientsPanel({ template, dataset, onChange, onContinu
   const pageStart = safePage * pageSize
   const visibleRows = dataset.rows.slice(pageStart, pageStart + pageSize)
 
-  const handleFile = async (file?: File) => {
-    if (!file) return
-    setIsImporting(true)
+  const handleImport = (next: RecipientDataset, append: boolean) => {
     setError('')
-    try {
-      const imported = await importRecipientFile(file)
-      onChange(imported)
-      setPreviewIndex(0)
-      setPage(0)
-    } catch (importError) {
-      setError(importError instanceof Error ? importError.message : 'Unable to import this file.')
-    } finally {
-      setIsImporting(false)
-      if (inputRef.current) inputRef.current.value = ''
-    }
+    setPreviewIndex(append ? enabledRows.length : 0)
+    setPage(append ? Math.floor(dataset.rows.length / pageSize) : 0)
+    onChange(next)
   }
 
   const updateRow = (rowId: string, field: string, value: string) => {
@@ -73,7 +70,11 @@ export default function RecipientsPanel({ template, dataset, onChange, onContinu
   }
 
   const removeRow = (rowId: string) => {
-    onChange({ ...dataset, rows: dataset.rows.filter((row) => row.id !== rowId) })
+    onChange(
+      dataset.rows.length === 1
+        ? { fields: ['name'], rows: [] }
+        : { ...dataset, rows: dataset.rows.filter((row) => row.id !== rowId) },
+    )
     setPreviewIndex(0)
     if (pageStart >= Math.max(0, dataset.rows.length - 1)) setPage((current) => Math.max(0, current - 1))
   }
@@ -117,12 +118,10 @@ export default function RecipientsPanel({ template, dataset, onChange, onContinu
         <h2>Recipients</h2>
         <div className="stage-actions">
           <span>{enabledRows.length} selected</span>
-          {dataset.rows.length > 0 && (
-            <button type="button" onClick={addRow}>
-              <Plus size={17} />
-              Add recipient
-            </button>
-          )}
+          <button type="button" disabled={dataset.rows.length >= IMPORT_LIMITS.maxRows} onClick={addRow}>
+            <Plus size={17} />
+            Add recipient
+          </button>
           <button className="primary-action" type="button" disabled={!integrity.canGenerate} onClick={onContinue}>
             Export <ArrowRight size={17} />
           </button>
@@ -130,36 +129,13 @@ export default function RecipientsPanel({ template, dataset, onChange, onContinu
       </div>
       <div className="recipient-layout">
         <div className="recipient-data-card">
-          <div
-            className="import-zone"
-            aria-busy={isImporting}
-            onDragOver={(event) => event.preventDefault()}
-            onDrop={(event) => {
-              event.preventDefault()
-              void handleFile(event.dataTransfer.files[0])
-            }}
-          >
-            <Upload size={24} />
-            <div>
-              <strong>{isImporting ? 'Reading document…' : 'Drop a recipient list here'}</strong>
-              <p>DOCX, CSV, or TXT</p>
-            </div>
-            <button type="button" onClick={() => inputRef.current?.click()} disabled={isImporting}>
-              {dataset.rows.length ? 'Replace file' : 'Choose file'}
-            </button>
-            <input
-              ref={inputRef}
-              type="file"
-              accept=".docx,.csv,.txt"
-              hidden
-              onChange={(event) => void handleFile(event.target.files?.[0])}
-            />
-          </div>
-
-          {dataset.sourceName && (
+          <RecipientImport dataset={dataset} onImport={handleImport} />
+          {dataset.rows.length > 0 && dataset.sourceName && (
             <div className="source-strip">
-              <span>Source</span>
               <strong>{dataset.sourceName}</strong>
+              <span>
+                {dataset.rows.length} {dataset.rows.length === 1 ? 'row' : 'rows'}
+              </span>
             </div>
           )}
           {error && (
@@ -167,22 +143,23 @@ export default function RecipientsPanel({ template, dataset, onChange, onContinu
               {error}
             </div>
           )}
-          {dataset.warnings?.map((warning) => (
-            <div className="import-warning" role="status" key={warning}>
-              {warning}
-            </div>
-          ))}
+          {dataset.rows.length > 0 &&
+            dataset.warnings?.map((warning) => (
+              <div className="import-warning" role="status" key={warning}>
+                {warning}
+              </div>
+            ))}
 
           {dataset.rows.length > 0 && missingFields.length > 0 && (
             <div className="field-status warning" role="alert">
-              <strong>Missing columns</strong>
+              <strong>Details needed for export</strong>
               <div>
                 {missingFields.map((field) => (
                   <span key={field}>{getMergeFieldLabel(field)}</span>
                 ))}
               </div>
               <p>
-                Rename a column, fill in shared values in the editor, or{' '}
+                <button onClick={onEditor}>Set shared values in the editor</button> or{' '}
                 <button onClick={() => onChange({ ...dataset, fields: [...dataset.fields, ...missingFields] })}>
                   add missing columns
                 </button>
@@ -191,11 +168,11 @@ export default function RecipientsPanel({ template, dataset, onChange, onContinu
             </div>
           )}
 
-          {dataset.rows.length ? (
+          {dataset.rows.length > 0 && (
             <>
-              {(integrity.invalidCount > 0 || integrity.duplicateGroupCount > 0) && (
+              {((!missingFields.length && integrity.invalidCount > 0) || integrity.duplicateGroupCount > 0) && (
                 <div className={`integrity-summary ${integrity.invalidCount ? 'blocking' : ''}`}>
-                  {integrity.invalidCount > 0 && (
+                  {!missingFields.length && integrity.invalidCount > 0 && (
                     <strong>
                       {integrity.invalidCount} enabled recipient{integrity.invalidCount === 1 ? '' : 's'} missing
                       required data.
@@ -209,7 +186,9 @@ export default function RecipientsPanel({ template, dataset, onChange, onContinu
                   )}
                 </div>
               )}
-              <div className="review-toolbar">Edit column headers to match certificate fields.</div>
+              {dataset.fields.length > 1 && (
+                <div className="review-toolbar">Edit a column header to map it to a certificate field.</div>
+              )}
               {pageCount > 1 && (
                 <div className="recipient-pagination">
                   <span>
@@ -290,7 +269,12 @@ export default function RecipientsPanel({ template, dataset, onChange, onContinu
                                   }
                                   aria-label={`${getMergeFieldLabel(field)} for ${recipientLabel}`}
                                   aria-invalid={missingRequired || undefined}
+                                  title={row.values[field] || template.defaults?.[field]}
+                                  placeholder={template.defaults?.[field]}
                                   value={row.values[field] ?? ''}
+                                  onFocus={() => {
+                                    if (row.enabled) setPreviewIndex(enabledRows.indexOf(row))
+                                  }}
                                   onChange={(event) => updateRow(row.id, field, event.target.value)}
                                 />
                               </td>
@@ -312,15 +296,6 @@ export default function RecipientsPanel({ template, dataset, onChange, onContinu
                 </table>
               </div>
             </>
-          ) : (
-            <div className="empty-recipient-state">
-              <UserRoundPlus size={29} />
-              <strong>Enter names manually</strong>
-              <button onClick={addRow}>
-                <Plus size={16} />
-                Add recipient
-              </button>
-            </div>
           )}
         </div>
 
@@ -355,12 +330,18 @@ export default function RecipientsPanel({ template, dataset, onChange, onContinu
             compact={!previewRow}
             className="recipient-certificate-preview"
           />
+          {uploadedNameField(template) && (
+            <button className="reposition" onClick={onEditor}>
+              <Move size={16} />
+              Position names
+            </button>
+          )}
           {previewRow && (
             <div className="preview-record">
               {dataset.fields.map((field) => (
                 <div key={field}>
                   <span>{getMergeFieldLabel(field)}</span>
-                  <strong>{previewRow.values[field] || '—'}</strong>
+                  <strong>{previewRow.values[field]?.trim() || template.defaults?.[field] || '—'}</strong>
                 </div>
               ))}
             </div>

@@ -332,9 +332,6 @@
   .storage-panel-header h2 {
     font-size: 21px;
   }
-  .empty-recipient-state {
-    min-height: 195px;
-  }
 }
 @media (max-width: 400px) {
   .stage-actions svg,

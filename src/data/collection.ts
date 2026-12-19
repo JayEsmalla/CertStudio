@@ -71,9 +71,9 @@ function design(d: Design): CertificateTemplate {
     type: 'text',
     text: value,
     x: offset,
-    y: cy - size * 0.68,
+    y: cy - size * (fontFamily === round ? 0.82 : 0.68),
     width: span,
-    height: size * 1.36,
+    height: size * (fontFamily === round ? 1.64 : 1.36),
     fontSize: size,
     fontFamily,
     fontWeight,
@@ -82,6 +82,7 @@ function design(d: Design): CertificateTemplate {
     textAlign: left ? 'left' : 'center',
     lineHeight: 1.18,
     autoFit: true,
+    minFontSize: id === 'name' ? 16 : undefined,
   })
   const background = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="848" viewBox="0 0 1200 848">${art[id]}</svg>`
   const dateX = left ? 90 : cute ? 306 : id === 'heritage' ? 200 : id === 'garden' || id === 'space' ? 304 : 254
@@ -249,7 +250,7 @@ export const collection: CertificateTemplate[] = [
     category: 'Cute',
     paper: '#ffe0ce',
     ink: '#6e453b',
-    accent: '#e76a70',
+    accent: '#cc485e',
     playful: true,
     title: 'Certificate',
     subtitle: 'OF ACHIEVEMENT',

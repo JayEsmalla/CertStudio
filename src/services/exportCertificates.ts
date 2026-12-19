@@ -109,12 +109,17 @@ function pdfOrientation(template: CertificateTemplate) {
   return template.width >= template.height ? 'landscape' as const : 'portrait' as const
 }
 
+function pageSize(template:CertificateTemplate):[number,number]{
+  const {width,height}=template.printSize ?? template
+  return [width,height]
+}
+
 async function createPdf(template: CertificateTemplate) {
   const Pdf = await loadPdfConstructor()
   return new Pdf({
     orientation: pdfOrientation(template),
     unit: 'px',
-    format: [template.width, template.height],
+    format: pageSize(template),
     hotfixes: ['px_scaling'],
     compress: true,
   })
@@ -122,7 +127,7 @@ async function createPdf(template: CertificateTemplate) {
 
 function addCanvasToCurrentPage(pdf: PdfInstance, canvas: HTMLCanvasElement, template: CertificateTemplate) {
   const imageData = canvas.toDataURL('image/jpeg', 0.94)
-  pdf.addImage(imageData, 'JPEG', 0, 0, template.width, template.height, undefined, 'FAST')
+  pdf.addImage(imageData, 'JPEG', 0, 0, ...pageSize(template), undefined, 'FAST')
   canvas.width = 1
   canvas.height = 1
 }
@@ -181,7 +186,7 @@ export async function exportCombinedPdf(
       onProgress?.(completed, rows.length, `Rendering ${label}`)
       const element = await renderRecipient(row, globalIndex)
       const canvas = await captureCertificate(element, signal)
-      if (localIndex > 0) pdf.addPage([template.width, template.height], pdfOrientation(template))
+      if (localIndex > 0) pdf.addPage(pageSize(template), pdfOrientation(template))
       addCanvasToCurrentPage(pdf, canvas, template)
       completed += 1
       await nextTask()

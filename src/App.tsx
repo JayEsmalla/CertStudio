@@ -2,6 +2,7 @@ import { ArrowRight, Check, Download, LayoutGrid, PencilRuler, Plus, Save, Setti
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import StorageManager from './components/StorageManager'
 import TemplateGallery, { favoritesKey } from './components/TemplateGallery'
+import { uploadedNameField } from './services/uploadTemplate'
 import { defaultTemplate, starterTemplates } from './data/templates'
 import {
   clearProject,
@@ -17,6 +18,7 @@ import { emptyRecipientDataset } from './types/recipients'
 import type { CertificateTemplate } from './types/certificate'
 import type { RecipientDataset } from './types/recipients'
 
+const NamePlacementPanel = lazy(() => import('./components/NamePlacementPanel'))
 const CertificateEditor = lazy(() => import('./components/CertificateEditor'))
 const GeneratePanel = lazy(() => import('./components/GeneratePanel'))
 const QuickCustomizePanel = lazy(() => import('./components/QuickCustomizePanel'))
@@ -151,12 +153,13 @@ export default function App() {
     )
       return
     setSelectedTemplate(cloneTemplate(template))
-    setEditorMode(template.quickFields?.length ? 'quick' : 'advanced')
+    setEditorMode('quick')
     setActiveStep('editor')
   }
 
   const restoreProject = (project: ProjectBackup['project']) => {
     setActiveStep(project.activeStep)
+    setEditorMode('quick')
     setSelectedTemplate(cloneTemplate(project.template))
     setRecipients(structuredClone(project.recipients))
     setExternalUpdate(false)
@@ -225,6 +228,8 @@ export default function App() {
       </div>
     )
 
+  const placementField = uploadedNameField(selectedTemplate)
+  const hasQuickMode = Boolean(placementField || selectedTemplate.quickFields?.length)
   const saveLabel = saveState === 'saving' ? 'Saving…' : saveState === 'error' ? 'Storage issue' : 'Saved locally'
   return (
     <div className="app-shell">
@@ -298,9 +303,9 @@ export default function App() {
                 <Save size={16} />
                 Save template
               </button>
-              {Boolean(selectedTemplate.quickFields?.length) && (
+              {hasQuickMode && (
                 <button onClick={() => setEditorMode(editorMode === 'quick' ? 'advanced' : 'quick')}>
-                  {editorMode === 'quick' ? 'Advanced editor' : 'Quick setup'}
+                  {editorMode === 'quick' ? 'Advanced editor' : placementField ? 'Position names' : 'Quick setup'}
                 </button>
               )}
               <button className="primary-action" onClick={() => setActiveStep('recipients')}>
@@ -325,10 +330,22 @@ export default function App() {
               onDeleteTemplate={(template) => void removeCustomTemplate(template)}
             />
           )}
-          {activeStep === 'editor' && editorMode === 'quick' && selectedTemplate.quickFields?.length ? (
+          {activeStep === 'editor' && editorMode === 'quick' && placementField && (
+            <NamePlacementPanel
+              template={selectedTemplate}
+              field={placementField}
+              dataset={recipients}
+              onChange={setSelectedTemplate}
+              onRecipients={() => setActiveStep('recipients')}
+            />
+          )}
+          {activeStep === 'editor' &&
+          !placementField &&
+          editorMode === 'quick' &&
+          selectedTemplate.quickFields?.length ? (
             <QuickCustomizePanel template={selectedTemplate} onChange={setSelectedTemplate} />
           ) : null}
-          {activeStep === 'editor' && (editorMode === 'advanced' || !selectedTemplate.quickFields?.length) && (
+          {activeStep === 'editor' && (editorMode === 'advanced' || !hasQuickMode) && (
             <CertificateEditor template={selectedTemplate} onChange={setSelectedTemplate} />
           )}
           {activeStep === 'recipients' && (
@@ -336,6 +353,10 @@ export default function App() {
               template={selectedTemplate}
               dataset={recipients}
               onChange={setRecipients}
+              onEditor={() => {
+                setEditorMode('quick')
+                setActiveStep('editor')
+              }}
               onContinue={() => setActiveStep('generate')}
             />
           )}

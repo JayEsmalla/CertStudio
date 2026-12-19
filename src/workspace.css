@@ -121,7 +121,7 @@ small {
 .quick-section-heading svg,
 .panel-heading svg,
 .import-zone svg,
-.empty-recipient-state svg {
+.paste-heading svg {
   color: var(--brand);
 }
 .quick-field-grid,
@@ -338,8 +338,153 @@ small {
 .import-zone button {
   margin-left: auto;
 }
-.empty-recipient-state {
-  min-height: 260px;
+.import-controls,
+.import-mode,
+.import-mode label,
+.paste-heading,
+.paste-heading label,
+.paste-actions,
+.sample-csv,
+.import-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.import-controls {
+  flex-wrap: wrap;
+}
+.import-controls button[aria-expanded='true'] {
+  background: var(--pale);
+  color: var(--brand);
+  border-color: #cbc7fe;
+}
+.import-controls button:last-child:not([aria-expanded]) {
+  margin-left: auto;
+  border: none;
+  padding: 10px;
+}
+.import-mode {
+  font-size: 14px;
+  gap: 20px;
+  margin: 18px 0;
+  flex-wrap: wrap;
+}
+.import-mode label {
+  cursor: pointer;
+  gap: 6px;
+}
+.import-mode input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--brand);
+  margin: 0;
+}
+.import-zone.dragging {
+  background: #eae6ff;
+  border-color: var(--brand);
+  outline: 2px solid #ddd7ff;
+}
+.file-symbol {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: #e6e3ff;
+}
+.sample-csv {
+  width: fit-content;
+  margin: 12px 0 0 auto;
+  text-decoration: none;
+  font-size: 13px;
+  gap: 6px;
+  color: var(--brand);
+  font-weight: 600;
+}
+.sample-csv:hover {
+  text-decoration: underline;
+}
+.import-divider {
+  margin: 15px 0 21px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.import-divider::before,
+.import-divider::after {
+  content: '';
+  height: 1px;
+  flex: 1;
+  background: var(--line);
+}
+.paste-heading {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.paste-heading label {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  gap: 8px;
+}
+.paste-heading select {
+  width: auto;
+  padding: 7px 8px;
+  font-size: 13px;
+}
+.paste-panel textarea {
+  padding: 13px 15px;
+  font-size: 15px;
+  line-height: 1.6;
+  margin-top: 12px;
+  border-radius: 10px;
+  display: block;
+  min-height: 105px;
+}
+.paste-actions {
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+.paste-actions span {
+  margin-right: auto;
+  color: var(--muted);
+  font-size: 14px;
+}
+.paste-actions button:not(.primary-action) {
+  border: none;
+  color: var(--muted);
+  padding: 8px 10px;
+}
+@media (max-width: 600px) {
+  .recipient-import button {
+    font-size: 13px;
+    padding: 9px 10px;
+  }
+  .import-controls {
+    gap: 6px;
+  }
+  .import-controls button:last-child:not([aria-expanded]) {
+    padding: 4px;
+  }
+  .paste-heading label {
+    font-size: 14px;
+    gap: 4px;
+  }
+  .paste-heading select {
+    font-size: 12px;
+    padding: 6px 3px;
+  }
+  .paste-actions {
+    gap: 4px;
+  }
+  .paste-actions span {
+    font-size: 12px;
+  }
+  .recipient-import .import-zone button {
+    width: 100%;
+  }
+  .paste-panel textarea {
+    font-size: 16px;
+  }
 }
 .review-toolbar,
 .source-strip,
@@ -377,10 +522,14 @@ small {
   z-index: 1;
 }
 .recipient-table input:not([type='checkbox']) {
-  min-width: 148px;
+  min-width: 180px;
+  text-overflow: ellipsis;
   background: transparent;
   border-color: transparent;
   padding: 8px;
+}
+.recipient-table input:focus {
+  text-overflow: clip;
 }
 .recipient-table th input {
   font-weight: 700;

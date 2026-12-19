@@ -10,6 +10,7 @@ import {
   SlidersHorizontal,
   X,
 } from 'lucide-react'
+import { fonts } from '../data/fonts'
 import { useMemo, useRef, useState } from 'react'
 import CertificatePreview from './CertificatePreview'
 import { IMAGE_ACCEPT } from '../config/limits'
@@ -30,20 +31,6 @@ type CertificateEditorProps = {
   template: CertificateTemplate
   onChange: (template: CertificateTemplate) => void
 }
-
-const fonts = [
-  'DM Sans, sans-serif',
-  'Cormorant Garamond, serif',
-  'Great Vibes, cursive',
-  '"Baloo 2", sans-serif',
-  'Caveat, cursive',
-  'Inter, sans-serif',
-  'DM Serif Display, serif',
-  'Georgia, serif',
-  'Times New Roman, serif',
-  'Arial, sans-serif',
-  'Trebuchet MS, sans-serif',
-]
 
 const mergeFields = ['name', 'organization', 'event', 'award', 'role', 'date', 'signatory']
 
@@ -69,7 +56,13 @@ export default function CertificateEditor({ template, onChange }: CertificateEdi
     onChange({
       ...template,
       elements: template.elements.map((element) =>
-        element.id === id ? ({ ...element, ...patch } as CertificateElement) : element,
+        element.id === id
+          ? ({
+              ...element,
+              ...patch,
+              ...(element.type === 'text' && patch.width != null ? { preferredWidth: undefined } : {}),
+            } as CertificateElement)
+          : element,
       ),
     })
   }
@@ -705,7 +698,11 @@ export default function CertificateEditor({ template, onChange }: CertificateEdi
                   <span>Image</span>
                 </div>
                 <div className="image-property-preview">
-                  <img src={selectedElement.src} alt={selectedElement.name} />
+                  {selectedElement.src || selectedElement.fallbackSrc ? (
+                    <img src={selectedElement.src ?? selectedElement.fallbackSrc} alt={selectedElement.name} />
+                  ) : (
+                    <ImagePlus size={24} />
+                  )}
                 </div>
                 <button
                   className="replace-image-button"

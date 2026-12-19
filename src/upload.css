@@ -1,0 +1,326 @@
+.library-actions {
+  display: flex;
+  align-items: center;
+  width: min(49%, 552px);
+  gap: 12px;
+  margin-top: 22px;
+}
+.library-actions .search-box {
+  margin: 0;
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+.upload-trigger {
+  min-height: 52px;
+  border-radius: 12px;
+  padding-inline: 20px;
+}
+.upload-dialog {
+  width: min(92vw, 560px);
+  background: #fff;
+}
+.upload-dialog p {
+  font-size: 14px;
+}
+.upload-dialog footer span,
+.placement-toolbar strong,
+.upload-info {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.template-dropzone {
+  flex-direction: column;
+  background: #f7f7ff;
+  border: 1.5px dashed #b2ade3;
+  border-radius: 14px;
+  width: 100%;
+  margin-top: 20px;
+  padding: 38px 12px;
+  color: #353354;
+  font-weight: 500;
+}
+.template-dropzone.dragging {
+  background: var(--pale);
+  border-color: var(--brand);
+}
+.template-dropzone svg,
+.placement-toolbar strong svg {
+  color: var(--brand);
+}
+.template-dropzone svg {
+  margin-bottom: 5px;
+}
+.template-dropzone span {
+  font-size: 13px;
+  color: var(--muted);
+}
+.template-dropzone > * {
+  pointer-events: none;
+}
+.uploaded-page {
+  padding: 18px;
+  display: grid;
+  place-items: center;
+  background: var(--paper);
+  border-radius: 12px;
+}
+.uploaded-page img {
+  max-width: 100%;
+  max-height: 48vh;
+  box-shadow: 0 4px 16px #18153622;
+}
+.upload-info {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding-top: 15px;
+  font-size: 14px;
+}
+.upload-info strong {
+  overflow-wrap: anywhere;
+}
+.upload-dialog .lucide-loader-circle {
+  animation: spin 1s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.placement-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 22px;
+  align-items: start;
+}
+.placement-toolbar {
+  flex-wrap: wrap;
+  padding: 14px 20px;
+}
+.placement-toolbar select {
+  max-width: min(280px, 100%);
+}
+.placement-workspace {
+  padding: 4% 4% 18px;
+}
+.placement-canvas {
+  position: relative;
+  margin: auto;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+.placement-canvas .template-canvas {
+  pointer-events: none;
+}
+.placement-canvas .name-handle,
+.placement-canvas .name-handle:hover:not(:disabled) {
+  position: absolute;
+  z-index: 2;
+  padding: 0;
+  cursor: grab;
+  background: transparent;
+  border: 1.5px dashed var(--brand);
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px #ffffffa6;
+}
+.placement-canvas .name-handle:active {
+  cursor: grabbing;
+}
+.name-handle [data-resize] {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 24px;
+  height: 28px;
+  cursor: ew-resize;
+  display: grid;
+  place-items: center;
+}
+.name-handle [data-resize]::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 10px;
+  width: 10px;
+  background: white;
+  border: 2px solid var(--brand);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.name-handle [data-resize]:first-child {
+  left: -13px;
+}
+.name-handle [data-resize]:last-child {
+  right: -13px;
+}
+#placement-help {
+  text-align: center;
+  font-size: 13px;
+  margin-top: 20px;
+}
+.name-type-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 74px;
+  gap: 10px;
+}
+.name-style {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.name-style button,
+.name-style input {
+  width: 38px;
+  height: 38px;
+  padding: 4px;
+  flex: 1;
+  min-width: 0;
+}
+.name-style button:nth-child(4) {
+  margin-left: 8px;
+}
+.name-style button[aria-pressed='true'] {
+  color: var(--brand);
+  background: var(--pale);
+  border-color: #c6c0ff;
+}
+.placement-layout .fit-toggle {
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.fit-toggle input {
+  margin: 0;
+}
+.range-field {
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+.range-field span {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.range-field input {
+  grid-column: 1/-1;
+  margin: 0;
+  padding: 4px 0;
+  border: none;
+  accent-color: var(--brand);
+  cursor: pointer;
+}
+.reposition {
+  margin-top: 20px;
+  width: 100%;
+}
+.thumbnail:has(.portrait) {
+  aspect-ratio: 1.37;
+  display: grid;
+  place-items: center;
+  grid-template-rows: minmax(0, 1fr);
+}
+.thumbnail .portrait {
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+}
+.preview-dialog .portrait,
+.editor-certificate.portrait,
+.generate-certificate-preview.portrait,
+.recipient-certificate-preview.portrait {
+  max-width: calc(var(--page-ratio) * 63vh);
+  margin-inline: auto;
+}
+@media (max-width: 1110px) {
+  .library-actions {
+    width: 55%;
+    gap: 9px;
+  }
+  .upload-trigger {
+    padding-inline: 13px;
+  }
+  .placement-layout {
+    grid-template-columns: minmax(0, 1fr) 296px;
+    gap: 16px;
+  }
+}
+@media (max-width: 940px) {
+  .library-actions {
+    width: 50%;
+    align-items: stretch;
+    flex-direction: column;
+    margin-top: 15px;
+  }
+  .library-actions .search-box {
+    flex: auto;
+  }
+  .upload-trigger {
+    min-height: 42px;
+    align-self: start;
+  }
+  .library-hero::after {
+    background-position: center;
+    background-size: 115% auto;
+  }
+}
+@media (max-width: 760px) {
+  .placement-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .library-hero::after {
+    background-position: 35% bottom;
+    background-size: auto 80%;
+  }
+  .placement-layout .quick-preview-column {
+    position: static;
+  }
+  .placement-toolbar {
+    padding: 12px 14px;
+  }
+  .placement-toolbar select {
+    max-width: 50%;
+    padding: 8px;
+  }
+  .placement-toolbar button {
+    font-size: 13px;
+    padding: 9px;
+  }
+  #placement-help {
+    margin-top: 13px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 600px) {
+  .library-actions {
+    width: 100%;
+  }
+  .library-hero::after {
+    height: 48%;
+    background-size: auto 100%;
+    background-position: center bottom;
+  }
+  .upload-trigger {
+    align-self: stretch;
+  }
+  .upload-dialog footer {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .upload-dialog footer button {
+    font-size: 13px;
+  }
+  .placement-toolbar strong {
+    font-size: 14px;
+    gap: 5px;
+  }
+}
+@media (max-width: 380px) {
+  .placement-toolbar select {
+    max-width: 100%;
+  }
+}

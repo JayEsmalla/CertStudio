@@ -80,7 +80,9 @@ export function getTemplateMergeValues(template: CertificateTemplate, values?: R
     : values === undefined
       ? (template.placeholderData ?? {})
       : {}
-  const merged = { ...presentationValues, ...defaults, ...(values ?? {}) }
+  // Blank optional cells use the same shared values accepted by recipient validation.
+  const overrides = Object.fromEntries(Object.entries(values ?? {}).filter(([, value]) => value?.trim()))
+  const merged = { ...presentationValues, ...defaults, ...overrides }
   return Object.keys(merged).length ? merged : undefined
 }
 

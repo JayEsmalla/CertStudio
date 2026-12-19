@@ -1,7 +1,9 @@
 import '@fontsource/great-vibes/latin-400.css'
 import '@fontsource/baloo-2/latin-700.css'
 import '@fontsource/baloo-2/latin-800.css'
+import '@fontsource/cormorant-garamond/latin-400.css'
 import '@fontsource/cormorant-garamond/latin-600.css'
+import '@fontsource/cormorant-garamond/latin-700.css'
 import '@fontsource/caveat/latin-500.css'
 import '@fontsource/inter/400.css'
 import '@fontsource/inter/500.css'
@@ -20,6 +22,7 @@ import { getUnsupportedBrowserFeatures } from './services/browserSupport'
 import './styles.css'
 import './workspace.css'
 import './responsive.css'
+import './upload.css'
 
 const root = createRoot(document.getElementById('root')!)
 const unsupported = getUnsupportedBrowserFeatures()
