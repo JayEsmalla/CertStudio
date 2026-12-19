@@ -1,9 +1,21 @@
+import {
+  Type,
+  Square,
+  Minus,
+  ImagePlus,
+  Copy,
+  Trash2,
+  ArrowUp,
+  ArrowDown,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import CertificatePreview from './CertificatePreview'
 import { IMAGE_ACCEPT } from '../config/limits'
 import { prepareImageUpload } from '../services/imageUpload'
 import { storeImageAsset } from '../services/projectStorage'
-import { fromEditorMergeText, getMergeFieldEditorToken, getMergeFieldLabel, toEditorMergeText } from '../utils/mergeFields'
+import { fromEditorMergeText, getMergeFieldLabel, toEditorMergeText } from '../utils/mergeFields'
 import type {
   CertificateElement,
   CertificateImageElement,
@@ -17,10 +29,14 @@ import type {
 type CertificateEditorProps = {
   template: CertificateTemplate
   onChange: (template: CertificateTemplate) => void
-  onQuickCustomize?: () => void
 }
 
 const fonts = [
+  'DM Sans, sans-serif',
+  'Cormorant Garamond, serif',
+  'Great Vibes, cursive',
+  '"Baloo 2", sans-serif',
+  'Caveat, cursive',
   'Inter, sans-serif',
   'DM Serif Display, serif',
   'Georgia, serif',
@@ -36,7 +52,7 @@ const numericValue = (value: string, fallback = 0) => {
   return Number.isFinite(parsed) ? parsed : fallback
 }
 
-export default function CertificateEditor({ template, onChange, onQuickCustomize }: CertificateEditorProps) {
+export default function CertificateEditor({ template, onChange }: CertificateEditorProps) {
   const [selectedElementId, setSelectedElementId] = useState<string | null>(null)
   const [imageError, setImageError] = useState('')
   const imageInputRef = useRef<HTMLInputElement>(null)
@@ -52,9 +68,9 @@ export default function CertificateEditor({ template, onChange, onQuickCustomize
   const patchElement = (id: string, patch: Partial<CertificateElement>) => {
     onChange({
       ...template,
-      elements: template.elements.map((element) => (
-        element.id === id ? ({ ...element, ...patch } as CertificateElement) : element
-      )),
+      elements: template.elements.map((element) =>
+        element.id === id ? ({ ...element, ...patch } as CertificateElement) : element,
+      ),
     })
   }
 
@@ -173,9 +189,8 @@ export default function CertificateEditor({ template, onChange, onQuickCustomize
   const moveLayer = (direction: 'up' | 'down') => {
     if (!selectedElement) return
     const currentIndex = template.elements.findIndex((element) => element.id === selectedElement.id)
-    const nextIndex = direction === 'up'
-      ? Math.min(template.elements.length - 1, currentIndex + 1)
-      : Math.max(0, currentIndex - 1)
+    const nextIndex =
+      direction === 'up' ? Math.min(template.elements.length - 1, currentIndex + 1) : Math.max(0, currentIndex - 1)
     if (currentIndex === nextIndex) return
 
     const elements = [...template.elements]
@@ -187,44 +202,107 @@ export default function CertificateEditor({ template, onChange, onQuickCustomize
   const insertMergeField = (field: string) => {
     if (!selectedElement || selectedElement.type !== 'text') return
     const separator = selectedElement.text && !selectedElement.text.endsWith(' ') ? ' ' : ''
-    patchElement(selectedElement.id, { text: `${selectedElement.text}${separator}{{${field}}}` } as Partial<CertificateTextElement>)
+    patchElement(selectedElement.id, {
+      text: `${selectedElement.text}${separator}{{${field}}}`,
+    } as Partial<CertificateTextElement>)
   }
 
   return (
     <section className="editor-shell" aria-label="Certificate editor workspace">
       <aside className="tool-rail">
         <div className="tool-rail-heading">Add</div>
-        <button className="tool-button" type="button" onClick={addText}><span className="tool-icon">T</span><strong>Text</strong></button>
-        <button className="tool-button" type="button" onClick={addShape}><span className="tool-icon">□</span><strong>Shape</strong></button>
-        <button className="tool-button" type="button" onClick={addLine}><span className="tool-icon">—</span><strong>Line</strong></button>
-        <button className="tool-button" type="button" onClick={() => imageInputRef.current?.click()}><span className="tool-icon">▧</span><strong>Image</strong></button>
-        <input ref={imageInputRef} hidden type="file" accept={IMAGE_ACCEPT} onChange={(event) => { const file = event.target.files?.[0]; if (file) void addImageFromFile(file); event.currentTarget.value = '' }} />
-        {imageError && <span className="tool-upload-error" role="alert">{imageError}</span>}
+        <button className="tool-button" type="button" onClick={addText}>
+          <Type size={21} />
+          <strong>Text</strong>
+        </button>
+        <button className="tool-button" type="button" onClick={addShape}>
+          <Square size={21} />
+          <strong>Shape</strong>
+        </button>
+        <button className="tool-button" type="button" onClick={addLine}>
+          <Minus size={21} />
+          <strong>Line</strong>
+        </button>
+        <button className="tool-button" type="button" onClick={() => imageInputRef.current?.click()}>
+          <ImagePlus size={21} />
+          <strong>Image</strong>
+        </button>
+        <input
+          ref={imageInputRef}
+          hidden
+          type="file"
+          accept={IMAGE_ACCEPT}
+          onChange={(event) => {
+            const file = event.target.files?.[0]
+            if (file) void addImageFromFile(file)
+            event.currentTarget.value = ''
+          }}
+        />
+        {imageError && (
+          <span className="tool-upload-error" role="alert">
+            {imageError}
+          </span>
+        )}
       </aside>
 
       <div className="canvas-workspace">
         <div className="canvas-toolbar">
-          <div className="canvas-title-block">
-            <span className="workspace-kicker">Certificate editor</span>
-            <strong>{template.name}</strong>
-            {selectedElement && <span className="selection-summary">Editing · {selectedElement.name}</span>}
-          </div>
+          <strong>{selectedElement?.name || 'Design settings'}</strong>
           <div className="toolbar-actions editor-toolbar-actions">
-            {onQuickCustomize && <button className="toolbar-text-action" type="button" onClick={onQuickCustomize}>Quick setup</button>}
             <div className="toolbar-group" aria-label="Layer controls">
-              <button type="button" onClick={() => moveLayer('down')} disabled={!selectedElement} title="Send backward" aria-label="Send backward">↓</button>
-              <button type="button" onClick={() => moveLayer('up')} disabled={!selectedElement} title="Bring forward" aria-label="Bring forward">↑</button>
+              <button
+                type="button"
+                onClick={() => moveLayer('down')}
+                disabled={!selectedElement}
+                title="Send backward"
+                aria-label="Send backward"
+              >
+                <ArrowDown size={16} />
+              </button>
+              <button
+                type="button"
+                onClick={() => moveLayer('up')}
+                disabled={!selectedElement}
+                title="Bring forward"
+                aria-label="Bring forward"
+              >
+                <ArrowUp size={16} />
+              </button>
             </div>
             <div className="toolbar-group" aria-label="Element controls">
-              <button type="button" onClick={duplicateSelected} disabled={!selectedElement} title="Duplicate" aria-label="Duplicate selected element">⧉</button>
-              <button className="danger-tool" type="button" onClick={deleteSelected} disabled={!selectedElement || selectedElement.locked} title="Delete" aria-label="Delete selected element">×</button>
+              <button
+                type="button"
+                onClick={duplicateSelected}
+                disabled={!selectedElement}
+                title="Duplicate"
+                aria-label="Duplicate selected element"
+              >
+                <Copy size={16} />
+              </button>
+              <button
+                className="danger-tool"
+                type="button"
+                onClick={deleteSelected}
+                disabled={!selectedElement || selectedElement.locked}
+                title="Delete"
+                aria-label="Delete selected element"
+              >
+                <Trash2 size={16} />
+              </button>
             </div>
           </div>
         </div>
 
         <div className="canvas-stage">
-          <span id="editor-keyboard-help" className="sr-only">Tab to a certificate element. Press Enter or Space to select it. Use arrow keys to move it, Shift plus arrow keys for larger movement, and Alt plus arrow keys to resize it.</span>
-          <div className="canvas-hint"><span>✦</span>{selectedElement ? 'Drag or use arrow keys to move · Alt + arrows resize' : 'Select any text, shape, line, or image to customize it'}</div>
+          <span id="editor-keyboard-help" className="sr-only">
+            Tab to a certificate element. Press Enter or Space to select it. Use arrow keys to move it, Shift plus
+            arrow keys for larger movement, and Alt plus arrow keys to resize it.
+          </span>
+          <div className="canvas-hint">
+            {selectedElement
+              ? 'Drag or use arrow keys to move · Alt + arrows resize'
+              : 'Select an element to edit it'}
+          </div>
           <CertificatePreview
             template={template}
             className="editor-certificate"
@@ -239,8 +317,13 @@ export default function CertificateEditor({ template, onChange, onQuickCustomize
 
       <aside className="properties-panel editor-properties-panel">
         <div className="panel-heading">
-          <div className="panel-heading-icon">{selectedElement?.type === 'text' ? 'T' : selectedElement?.type === 'image' ? '▧' : selectedElement?.type === 'shape' ? '□' : selectedElement?.type === 'line' ? '—' : '✦'}</div>
-          <div><span>{selectedElement ? selectedElement.name : 'Design settings'}</span><small>{selectedElement ? `${selectedElement.type} element` : `${template.category} certificate`}</small></div>
+          <SlidersHorizontal size={18} />
+          <strong>{selectedElement ? 'Element properties' : 'Document'}</strong>
+          {selectedElement && (
+            <button onClick={() => setSelectedElementId(null)} aria-label="Deselect element">
+              <X size={17} />
+            </button>
+          )}
         </div>
 
         {!selectedElement ? (
@@ -251,108 +334,506 @@ export default function CertificateEditor({ template, onChange, onQuickCustomize
             </label>
             <label>
               Background
-              <div className="color-control"><input type="color" value={template.background} onChange={(event) => patchTemplate({ background: event.target.value })} /><input value={template.background} onChange={(event) => patchTemplate({ background: event.target.value })} /></div>
+              <div className="color-control">
+                <input
+                  type="color"
+                  value={template.background}
+                  onChange={(event) => patchTemplate({ background: event.target.value })}
+                />
+                <input
+                  value={template.background}
+                  onChange={(event) => patchTemplate({ background: event.target.value })}
+                />
+              </div>
             </label>
             <label>
               Accent
-              <div className="color-control"><input type="color" value={template.accent} onChange={(event) => patchTemplate({ accent: event.target.value })} /><input value={template.accent} onChange={(event) => patchTemplate({ accent: event.target.value })} /></div>
+              <div className="color-control">
+                <input
+                  type="color"
+                  value={template.accent}
+                  onChange={(event) => patchTemplate({ accent: event.target.value })}
+                />
+                <input
+                  value={template.accent}
+                  onChange={(event) => patchTemplate({ accent: event.target.value })}
+                />
+              </div>
             </label>
-            <div className="empty-properties compact-empty">
-              <div>◇</div>
-              <strong>Select any certificate element</strong>
-              <p>Text, shapes, lines, locked frames, and their layout can now be customized.</p>
-            </div>
+            <label>
+              Layers
+              <select value="" onChange={(e) => setSelectedElementId(e.target.value || null)}>
+                <option value="">Select a layer</option>
+                {[...template.elements].reverse().map((el) => (
+                  <option value={el.id} key={el.id}>
+                    {el.name}
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
         ) : (
-          <div className="property-form">
-            <div className="property-section-heading"><span>Layer</span><small>Organize this element</small></div>
+          <div className="property-form" key={selectedElement.id}>
             <label>
               Layer name
-              <input value={selectedElement.name} onChange={(event) => patchElement(selectedElement.id, { name: event.target.value })} />
+              <input
+                value={selectedElement.name}
+                onChange={(event) => patchElement(selectedElement.id, { name: event.target.value })}
+              />
             </label>
 
             {selectedElement.type === 'text' && (
               <>
-                <div className="property-section-heading"><span>Content</span><small>Use @ fields for personalized data</small></div>
+                <div className="property-section-heading">
+                  <span>Content</span>
+                  <small>Use @ fields for personalized data</small>
+                </div>
                 <label>
                   Text content
-                  <textarea rows={5} value={toEditorMergeText(selectedElement.text)} onChange={(event) => patchElement(selectedElement.id, { text: fromEditorMergeText(event.target.value) } as Partial<CertificateTextElement>)} />
+                  <textarea
+                    rows={5}
+                    value={toEditorMergeText(selectedElement.text)}
+                    onChange={(event) =>
+                      patchElement(selectedElement.id, {
+                        text: fromEditorMergeText(event.target.value),
+                      } as Partial<CertificateTextElement>)
+                    }
+                  />
                 </label>
-                <div className="merge-field-helper"><strong>Insert personalized data</strong><span>These values are replaced for each recipient.</span></div>
+
                 <div className="merge-field-row" aria-label="Insert personalized data">
-                  {mergeFields.map((field) => <button key={field} type="button" onClick={() => insertMergeField(field)}><span>+</span>{getMergeFieldLabel(field)}<small>@{getMergeFieldEditorToken(field)}</small></button>)}
+                  {mergeFields.map((field) => (
+                    <button key={field} type="button" onClick={() => insertMergeField(field)}>
+                      + {getMergeFieldLabel(field)}
+                    </button>
+                  ))}
                 </div>
-                <div className="property-section-heading"><span>Typography</span><small>Style the selected text</small></div>
+                <div className="property-section-heading">
+                  <span>Typography</span>
+                </div>
                 <label>
                   Font
-                  <select value={selectedElement.fontFamily} onChange={(event) => patchElement(selectedElement.id, { fontFamily: event.target.value } as Partial<CertificateTextElement>)}>
-                    {fonts.map((font) => <option key={font} value={font}>{font.split(',')[0]}</option>)}
+                  <select
+                    value={selectedElement.fontFamily}
+                    onChange={(event) =>
+                      patchElement(selectedElement.id, {
+                        fontFamily: event.target.value,
+                      } as Partial<CertificateTextElement>)
+                    }
+                  >
+                    {fonts.map((font) => (
+                      <option key={font} value={font}>
+                        {font.split(',')[0].replaceAll('"', '')}
+                      </option>
+                    ))}
                   </select>
                 </label>
                 <div className="property-grid two">
-                  <label>Size<input type="number" min="6" max="180" value={selectedElement.fontSize} onChange={(event) => patchElement(selectedElement.id, { fontSize: numericValue(event.target.value, 12) } as Partial<CertificateTextElement>)} /></label>
-                  <label>Weight<select value={selectedElement.fontWeight ?? 400} onChange={(event) => patchElement(selectedElement.id, { fontWeight: numericValue(event.target.value, 400) } as Partial<CertificateTextElement>)}><option value="300">Light</option><option value="400">Regular</option><option value="600">Semibold</option><option value="700">Bold</option><option value="800">Heavy</option></select></label>
+                  <label>
+                    Size
+                    <input
+                      type="number"
+                      min="6"
+                      max="180"
+                      value={selectedElement.fontSize}
+                      onChange={(event) =>
+                        patchElement(selectedElement.id, {
+                          fontSize: numericValue(event.target.value, 12),
+                        } as Partial<CertificateTextElement>)
+                      }
+                    />
+                  </label>
+                  <label>
+                    Weight
+                    <select
+                      value={selectedElement.fontWeight ?? 400}
+                      onChange={(event) =>
+                        patchElement(selectedElement.id, {
+                          fontWeight: numericValue(event.target.value, 400),
+                        } as Partial<CertificateTextElement>)
+                      }
+                    >
+                      <option value="300">Light</option>
+                      <option value="400">Regular</option>
+                      <option value="500">Medium</option>
+                      <option value="600">Semibold</option>
+                      <option value="700">Bold</option>
+                      <option value="800">Heavy</option>
+                    </select>
+                  </label>
                 </div>
                 <label>
                   Text color
-                  <div className="color-control"><input type="color" value={selectedElement.color} onChange={(event) => patchElement(selectedElement.id, { color: event.target.value } as Partial<CertificateTextElement>)} /><input value={selectedElement.color} onChange={(event) => patchElement(selectedElement.id, { color: event.target.value } as Partial<CertificateTextElement>)} /></div>
+                  <div className="color-control">
+                    <input
+                      type="color"
+                      value={selectedElement.color}
+                      onChange={(event) =>
+                        patchElement(selectedElement.id, {
+                          color: event.target.value,
+                        } as Partial<CertificateTextElement>)
+                      }
+                    />
+                    <input
+                      value={selectedElement.color}
+                      onChange={(event) =>
+                        patchElement(selectedElement.id, {
+                          color: event.target.value,
+                        } as Partial<CertificateTextElement>)
+                      }
+                    />
+                  </div>
                 </label>
                 <div className="property-grid two">
-                  <label>Alignment<select value={selectedElement.textAlign} onChange={(event) => patchElement(selectedElement.id, { textAlign: event.target.value as TextAlign } as Partial<CertificateTextElement>)}><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label>
-                  <label>Style<select value={selectedElement.fontStyle ?? 'normal'} onChange={(event) => patchElement(selectedElement.id, { fontStyle: event.target.value as 'normal' | 'italic' } as Partial<CertificateTextElement>)}><option value="normal">Normal</option><option value="italic">Italic</option></select></label>
+                  <label>
+                    Alignment
+                    <select
+                      value={selectedElement.textAlign}
+                      onChange={(event) =>
+                        patchElement(selectedElement.id, {
+                          textAlign: event.target.value as TextAlign,
+                        } as Partial<CertificateTextElement>)
+                      }
+                    >
+                      <option value="left">Left</option>
+                      <option value="center">Center</option>
+                      <option value="right">Right</option>
+                    </select>
+                  </label>
+                  <label>
+                    Style
+                    <select
+                      value={selectedElement.fontStyle ?? 'normal'}
+                      onChange={(event) =>
+                        patchElement(selectedElement.id, {
+                          fontStyle: event.target.value as 'normal' | 'italic',
+                        } as Partial<CertificateTextElement>)
+                      }
+                    >
+                      <option value="normal">Normal</option>
+                      <option value="italic">Italic</option>
+                    </select>
+                  </label>
                 </div>
                 <div className="property-grid two">
-                  <label>Letter spacing<input type="number" step="0.5" value={selectedElement.letterSpacing ?? 0} onChange={(event) => patchElement(selectedElement.id, { letterSpacing: numericValue(event.target.value) } as Partial<CertificateTextElement>)} /></label>
-                  <label>Line height<input type="number" min="0.8" max="3" step="0.05" value={selectedElement.lineHeight ?? 1.2} onChange={(event) => patchElement(selectedElement.id, { lineHeight: numericValue(event.target.value, 1.2) } as Partial<CertificateTextElement>)} /></label>
+                  <label>
+                    Letter spacing
+                    <input
+                      type="number"
+                      step="0.5"
+                      value={selectedElement.letterSpacing ?? 0}
+                      onChange={(event) =>
+                        patchElement(selectedElement.id, {
+                          letterSpacing: numericValue(event.target.value),
+                        } as Partial<CertificateTextElement>)
+                      }
+                    />
+                  </label>
+                  <label>
+                    Line height
+                    <input
+                      type="number"
+                      min="0.8"
+                      max="3"
+                      step="0.05"
+                      value={selectedElement.lineHeight ?? 1.2}
+                      onChange={(event) =>
+                        patchElement(selectedElement.id, {
+                          lineHeight: numericValue(event.target.value, 1.2),
+                        } as Partial<CertificateTextElement>)
+                      }
+                    />
+                  </label>
                 </div>
-                <label className="toggle-row"><input type="checkbox" checked={selectedElement.autoFit ?? false} onChange={(event) => patchElement(selectedElement.id, { autoFit: event.target.checked } as Partial<CertificateTextElement>)} /> Fit long text automatically</label>
-                {selectedElement.autoFit && <label>Minimum font size<input type="number" min="8" max={selectedElement.fontSize} value={selectedElement.minFontSize ?? Math.min(selectedElement.fontSize, Math.max(8, Math.round(selectedElement.fontSize * 0.42)))} onChange={(event) => patchElement(selectedElement.id, { minFontSize: numericValue(event.target.value, 8) } as Partial<CertificateTextElement>)} /></label>}
+                <label className="toggle-row">
+                  <input
+                    type="checkbox"
+                    checked={selectedElement.autoFit ?? false}
+                    onChange={(event) =>
+                      patchElement(selectedElement.id, {
+                        autoFit: event.target.checked,
+                      } as Partial<CertificateTextElement>)
+                    }
+                  />{' '}
+                  Fit long text automatically
+                </label>
+                {selectedElement.autoFit && (
+                  <label>
+                    Minimum font size
+                    <input
+                      type="number"
+                      min="8"
+                      max={selectedElement.fontSize}
+                      value={
+                        selectedElement.minFontSize ??
+                        Math.min(
+                          selectedElement.fontSize,
+                          Math.max(8, Math.round(selectedElement.fontSize * 0.42)),
+                        )
+                      }
+                      onChange={(event) =>
+                        patchElement(selectedElement.id, {
+                          minFontSize: numericValue(event.target.value, 8),
+                        } as Partial<CertificateTextElement>)
+                      }
+                    />
+                  </label>
+                )}
               </>
             )}
 
             {selectedElement.type === 'shape' && (
               <>
-                <div className="property-section-heading"><span>Appearance</span><small>Style this shape</small></div>
-                <label>Fill<div className="color-control"><input type="color" value={selectedElement.fill === 'transparent' ? '#ffffff' : selectedElement.fill} onChange={(event) => patchElement(selectedElement.id, { fill: event.target.value } as Partial<CertificateShapeElement>)} /><input value={selectedElement.fill} onChange={(event) => patchElement(selectedElement.id, { fill: event.target.value } as Partial<CertificateShapeElement>)} /></div></label>
-                <label>Stroke<div className="color-control"><input type="color" value={selectedElement.stroke ?? '#000000'} onChange={(event) => patchElement(selectedElement.id, { stroke: event.target.value } as Partial<CertificateShapeElement>)} /><input value={selectedElement.stroke ?? ''} placeholder="none" onChange={(event) => patchElement(selectedElement.id, { stroke: event.target.value || undefined } as Partial<CertificateShapeElement>)} /></div></label>
-                <div className="property-grid two"><label>Stroke width<input type="number" min="0" value={selectedElement.strokeWidth ?? 0} onChange={(event) => patchElement(selectedElement.id, { strokeWidth: numericValue(event.target.value) } as Partial<CertificateShapeElement>)} /></label><label>Corner radius<input type="number" min="0" value={selectedElement.borderRadius ?? 0} onChange={(event) => patchElement(selectedElement.id, { borderRadius: numericValue(event.target.value) } as Partial<CertificateShapeElement>)} /></label></div>
+                <div className="property-section-heading">
+                  <span>Appearance</span>
+                </div>
+                <label>
+                  Fill
+                  <div className="color-control">
+                    <input
+                      type="color"
+                      value={selectedElement.fill === 'transparent' ? '#ffffff' : selectedElement.fill}
+                      onChange={(event) =>
+                        patchElement(selectedElement.id, {
+                          fill: event.target.value,
+                        } as Partial<CertificateShapeElement>)
+                      }
+                    />
+                    <input
+                      value={selectedElement.fill}
+                      onChange={(event) =>
+                        patchElement(selectedElement.id, {
+                          fill: event.target.value,
+                        } as Partial<CertificateShapeElement>)
+                      }
+                    />
+                  </div>
+                </label>
+                <label>
+                  Stroke
+                  <div className="color-control">
+                    <input
+                      type="color"
+                      value={selectedElement.stroke ?? '#000000'}
+                      onChange={(event) =>
+                        patchElement(selectedElement.id, {
+                          stroke: event.target.value,
+                        } as Partial<CertificateShapeElement>)
+                      }
+                    />
+                    <input
+                      value={selectedElement.stroke ?? ''}
+                      placeholder="none"
+                      onChange={(event) =>
+                        patchElement(selectedElement.id, {
+                          stroke: event.target.value || undefined,
+                        } as Partial<CertificateShapeElement>)
+                      }
+                    />
+                  </div>
+                </label>
+                <div className="property-grid two">
+                  <label>
+                    Stroke width
+                    <input
+                      type="number"
+                      min="0"
+                      value={selectedElement.strokeWidth ?? 0}
+                      onChange={(event) =>
+                        patchElement(selectedElement.id, {
+                          strokeWidth: numericValue(event.target.value),
+                        } as Partial<CertificateShapeElement>)
+                      }
+                    />
+                  </label>
+                  <label>
+                    Corner radius
+                    <input
+                      type="number"
+                      min="0"
+                      value={selectedElement.borderRadius ?? 0}
+                      onChange={(event) =>
+                        patchElement(selectedElement.id, {
+                          borderRadius: numericValue(event.target.value),
+                        } as Partial<CertificateShapeElement>)
+                      }
+                    />
+                  </label>
+                </div>
               </>
             )}
 
             {selectedElement.type === 'line' && (
               <>
-                <div className="property-section-heading"><span>Appearance</span><small>Style this line</small></div>
+                <div className="property-section-heading">
+                  <span>Appearance</span>
+                </div>
                 <div className="property-grid two">
-                <label>Color<input type="color" value={selectedElement.color} onChange={(event) => patchElement(selectedElement.id, { color: event.target.value } as Partial<CertificateLineElement>)} /></label>
-                <label>Thickness<input type="number" min="1" max="40" value={selectedElement.thickness} onChange={(event) => patchElement(selectedElement.id, { thickness: numericValue(event.target.value, 1) } as Partial<CertificateLineElement>)} /></label>
+                  <label>
+                    Color
+                    <input
+                      type="color"
+                      value={selectedElement.color}
+                      onChange={(event) =>
+                        patchElement(selectedElement.id, {
+                          color: event.target.value,
+                        } as Partial<CertificateLineElement>)
+                      }
+                    />
+                  </label>
+                  <label>
+                    Thickness
+                    <input
+                      type="number"
+                      min="1"
+                      max="40"
+                      value={selectedElement.thickness}
+                      onChange={(event) =>
+                        patchElement(selectedElement.id, {
+                          thickness: numericValue(event.target.value, 1),
+                        } as Partial<CertificateLineElement>)
+                      }
+                    />
+                  </label>
                 </div>
               </>
             )}
 
             {selectedElement.type === 'image' && (
               <>
-                <div className="property-section-heading"><span>Image</span><small>Replace or fit this asset</small></div>
-                <div className="image-property-preview"><img src={selectedElement.src} alt={selectedElement.name} /></div>
-                <button className="replace-image-button" type="button" onClick={() => replaceImageInputRef.current?.click()}>Replace image</button>
-                <input ref={replaceImageInputRef} hidden type="file" accept={IMAGE_ACCEPT} onChange={(event) => { const file = event.target.files?.[0]; if (file) void addImageFromFile(file, selectedElement.id); event.currentTarget.value = '' }} />
+                <div className="property-section-heading">
+                  <span>Image</span>
+                </div>
+                <div className="image-property-preview">
+                  <img src={selectedElement.src} alt={selectedElement.name} />
+                </div>
+                <button
+                  className="replace-image-button"
+                  type="button"
+                  onClick={() => replaceImageInputRef.current?.click()}
+                >
+                  Replace image
+                </button>
+                <input
+                  ref={replaceImageInputRef}
+                  hidden
+                  type="file"
+                  accept={IMAGE_ACCEPT}
+                  onChange={(event) => {
+                    const file = event.target.files?.[0]
+                    if (file) void addImageFromFile(file, selectedElement.id)
+                    event.currentTarget.value = ''
+                  }}
+                />
                 <div className="property-grid two">
-                  <label>Fit<select value={selectedElement.objectFit} onChange={(event) => patchElement(selectedElement.id, { objectFit: event.target.value as CertificateImageElement['objectFit'] } as Partial<CertificateImageElement>)}><option value="contain">Contain</option><option value="cover">Cover</option><option value="fill">Stretch</option></select></label>
-                  <label>Corner radius<input type="number" min="0" value={selectedElement.borderRadius ?? 0} onChange={(event) => patchElement(selectedElement.id, { borderRadius: numericValue(event.target.value) } as Partial<CertificateImageElement>)} /></label>
+                  <label>
+                    Fit
+                    <select
+                      value={selectedElement.objectFit}
+                      onChange={(event) =>
+                        patchElement(selectedElement.id, {
+                          objectFit: event.target.value as CertificateImageElement['objectFit'],
+                        } as Partial<CertificateImageElement>)
+                      }
+                    >
+                      <option value="contain">Contain</option>
+                      <option value="cover">Cover</option>
+                      <option value="fill">Stretch</option>
+                    </select>
+                  </label>
+                  <label>
+                    Corner radius
+                    <input
+                      type="number"
+                      min="0"
+                      value={selectedElement.borderRadius ?? 0}
+                      onChange={(event) =>
+                        patchElement(selectedElement.id, {
+                          borderRadius: numericValue(event.target.value),
+                        } as Partial<CertificateImageElement>)
+                      }
+                    />
+                  </label>
                 </div>
               </>
             )}
 
-            <div className="property-section-heading layout-heading"><span>Position & size</span><small>Fine-tune placement on the certificate</small></div>
-            <div className="property-grid two">
-              <label>X<input type="number" value={selectedElement.x} onChange={(event) => patchElement(selectedElement.id, { x: numericValue(event.target.value) })} /></label>
-              <label>Y<input type="number" value={selectedElement.y} onChange={(event) => patchElement(selectedElement.id, { y: numericValue(event.target.value) })} /></label>
-              <label>Width<input type="number" min="20" value={selectedElement.width} onChange={(event) => patchElement(selectedElement.id, { width: numericValue(event.target.value, 20) })} /></label>
-              <label>Height<input type="number" min="12" value={selectedElement.height} onChange={(event) => patchElement(selectedElement.id, { height: numericValue(event.target.value, 12) })} /></label>
-              <label>Rotation<input type="number" min="-180" max="180" value={selectedElement.rotation ?? 0} onChange={(event) => patchElement(selectedElement.id, { rotation: numericValue(event.target.value) })} /></label>
-              <label>Opacity<input type="number" min="0" max="1" step="0.05" value={selectedElement.opacity ?? 1} onChange={(event) => patchElement(selectedElement.id, { opacity: numericValue(event.target.value, 1) })} /></label>
+            <div className="property-section-heading layout-heading">
+              <span>Position & size</span>
             </div>
-            <label className="toggle-row"><input type="checkbox" checked={selectedElement.locked ?? false} onChange={(event) => patchElement(selectedElement.id, { locked: event.target.checked })} /> Lock element</label>
-            <div className="element-actions"><button type="button" onClick={duplicateSelected}>Duplicate</button><button type="button" onClick={deleteSelected} disabled={selectedElement.locked}>Delete</button></div>
+            <div className="property-grid two">
+              <label>
+                X
+                <input
+                  type="number"
+                  value={selectedElement.x}
+                  onChange={(event) => patchElement(selectedElement.id, { x: numericValue(event.target.value) })}
+                />
+              </label>
+              <label>
+                Y
+                <input
+                  type="number"
+                  value={selectedElement.y}
+                  onChange={(event) => patchElement(selectedElement.id, { y: numericValue(event.target.value) })}
+                />
+              </label>
+              <label>
+                Width
+                <input
+                  type="number"
+                  min="20"
+                  value={selectedElement.width}
+                  onChange={(event) =>
+                    patchElement(selectedElement.id, { width: numericValue(event.target.value, 20) })
+                  }
+                />
+              </label>
+              <label>
+                Height
+                <input
+                  type="number"
+                  min="12"
+                  value={selectedElement.height}
+                  onChange={(event) =>
+                    patchElement(selectedElement.id, { height: numericValue(event.target.value, 12) })
+                  }
+                />
+              </label>
+              <label>
+                Rotation
+                <input
+                  type="number"
+                  min="-180"
+                  max="180"
+                  value={selectedElement.rotation ?? 0}
+                  onChange={(event) =>
+                    patchElement(selectedElement.id, { rotation: numericValue(event.target.value) })
+                  }
+                />
+              </label>
+              <label>
+                Opacity
+                <input
+                  type="number"
+                  min="0"
+                  max="1"
+                  step="0.05"
+                  value={selectedElement.opacity ?? 1}
+                  onChange={(event) =>
+                    patchElement(selectedElement.id, { opacity: numericValue(event.target.value, 1) })
+                  }
+                />
+              </label>
+            </div>
+            <label className="toggle-row">
+              <input
+                type="checkbox"
+                checked={selectedElement.locked ?? false}
+                onChange={(event) => patchElement(selectedElement.id, { locked: event.target.checked })}
+              />{' '}
+              Lock element
+            </label>
           </div>
         )}
       </aside>

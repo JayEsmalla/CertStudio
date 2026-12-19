@@ -1,83 +1,265 @@
+import { useEffect, useRef, useState } from 'react'
+import {
+  ArrowRight,
+  BriefcaseBusiness,
+  ChevronDown,
+  Flower2,
+  GraduationCap,
+  Heart,
+  LayoutGrid,
+  Search,
+  Shapes,
+  Smile,
+  Trash2,
+  X,
+} from 'lucide-react'
 import CertificatePreview from './CertificatePreview'
 import type { CertificateTemplate } from '../types/certificate'
 
 type TemplateGalleryProps = {
   templates: CertificateTemplate[]
-  selectedId: string
-  customTemplateIds?: string[]
-  onSelect: (template: CertificateTemplate) => void
+  customTemplateIds: string[]
   onUseTemplate: (template: CertificateTemplate) => void
-  onDeleteTemplate?: (template: CertificateTemplate) => void
+  onDeleteTemplate: (template: CertificateTemplate) => void
+}
+
+const filters = [
+  { label: 'All templates', icon: LayoutGrid },
+  { label: 'Professional', icon: BriefcaseBusiness },
+  { label: 'Modern', icon: Shapes },
+  { label: 'Cute', icon: Smile },
+  { label: 'Elegant', icon: Flower2 },
+  { label: 'Academic', icon: GraduationCap },
+]
+const all = filters[0].label
+const mats: Record<string, string> = {
+  Professional: '#f1ede7',
+  Modern: '#e4f1ef',
+  Cute: '#fcebe9',
+  Elegant: '#f3ebef',
+  Creative: '#f6efe5',
+  Academic: '#efeef9',
+  'studio-deco': '#e6eaf4',
+  'studio-orbit': '#eeeafb',
+  'studio-space': '#e6eaf4',
+  'studio-minimal': '#f8eae5',
+  Training: '#e7f2ec',
+  Healthcare: '#e4f1ef',
+  Community: '#f4efe8',
+  Event: '#f7e8e9',
+}
+export const favoritesKey = 'certstudio-favorites'
+function readFavorites(): string[] {
+  try {
+    const stored = JSON.parse(localStorage.getItem(favoritesKey) ?? '[]')
+    return Array.isArray(stored) ? stored : []
+  } catch {
+    return []
+  }
+}
+
+function Preview({
+  template,
+  onUseTemplate,
+  onClose,
+}: {
+  template: CertificateTemplate
+  onUseTemplate: (template: CertificateTemplate) => void
+  onClose: () => void
+}) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const dialog = ref.current!
+    dialog.showModal()
+    return () => dialog.close()
+  }, [])
+  return (
+    <dialog
+      className="preview-dialog"
+      ref={ref}
+      onCancel={onClose}
+      onClick={(event) => {
+        if (event.target === ref.current) onClose()
+      }}
+      aria-labelledby="preview-title"
+    >
+      <div>
+        <header>
+          <h2 id="preview-title">{template.name}</h2>
+          <button onClick={onClose} aria-label="Close preview">
+            <X />
+          </button>
+        </header>
+        <CertificatePreview template={template} compact />
+        <footer>
+          <span>
+            {template.category} · {template.orientation}
+          </span>
+          <button className="primary-action" onClick={() => onUseTemplate(template)}>
+            Use template <ArrowRight size={17} />
+          </button>
+        </footer>
+      </div>
+    </dialog>
+  )
 }
 
 export default function TemplateGallery({
   templates,
-  selectedId,
-  customTemplateIds = [],
-  onSelect,
+  customTemplateIds,
   onUseTemplate,
   onDeleteTemplate,
 }: TemplateGalleryProps) {
+  const [query, setQuery] = useState('')
+  const [category, setCategory] = useState(all)
+  const [favorites, setFavorites] = useState(readFavorites)
+  const [preview, setPreview] = useState<CertificateTemplate | null>(null)
+  const others = Array.from(new Set(templates.map((t) => t.category)))
+    .filter((c) => !filters.some((item) => item.label === c))
+    .sort()
+  const more = [...(customTemplateIds.length ? ['My templates'] : []), ...others]
+  const search = query.trim().toLowerCase()
+  const visible = templates.filter((t) => {
+    const matches =
+      category === all ||
+      category === t.category ||
+      (category === 'Favorites' && favorites.includes(t.id)) ||
+      (category === 'My templates' && customTemplateIds.includes(t.id))
+    return (
+      matches &&
+      [t.name, t.category, t.description, t.purpose, t.style, ...(t.tags ?? [])]
+        .join(' ')
+        .toLowerCase()
+        .includes(search)
+    )
+  })
+
+  function toggleFavorite(id: string) {
+    const updated = favorites.includes(id) ? favorites.filter((item) => item !== id) : [...favorites, id]
+    setFavorites(updated)
+    try {
+      localStorage.setItem(favoritesKey, JSON.stringify(updated))
+    } catch {
+      /* Keep session favorites when storage is disabled. */
+    }
+  }
+
   return (
-    <div className="template-gallery">
-      {templates.map((template) => {
-        const selected = template.id === selectedId
-        const custom = customTemplateIds.includes(template.id)
-        return (
-          <article
-            key={template.id}
-            className={`template-card ${selected ? 'selected' : ''}`}
-          >
-            <button
-              type="button"
-              className="template-card-preview template-preview-select"
-              onClick={() => onSelect(template)}
-              aria-pressed={selected}
-              aria-label={`Preview ${template.name}`}
-            >
-              <CertificatePreview template={template} compact />
-              {selected && <span className="selected-pill">Selected</span>}
-              {custom && <span className="custom-template-pill">Custom</span>}
+    <section className="library">
+      <div className="library-hero">
+        <h1>Certificate templates</h1>
+        <div className="search-box">
+          <Search size={20} />
+          <input
+            aria-label="Search templates"
+            placeholder="Search by name, style, or occasion"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          {query && (
+            <button aria-label="Clear search" onClick={() => setQuery('')}>
+              <X size={18} />
             </button>
-            <div className="template-card-body">
-              <div>
-                <span className="template-category">{template.category}</span>
-                <h3>{template.name}</h3>
-              </div>
-              <p>{template.description}</p>
-              <div className="template-meta-row">
-                <span>{template.style ?? 'Custom design'}</span>
-                <span>{template.orientation}</span>
-              </div>
-              <div className="template-card-actions">
+          )}
+        </div>
+      </div>
+      <div className="filters" role="group" aria-label="Filter templates">
+        {filters.map(({ label, icon: Icon }) => (
+          <button key={label} aria-pressed={category === label} onClick={() => setCategory(label)}>
+            <Icon size={17} />
+            {label}
+          </button>
+        ))}
+        <label className={`more-filter ${more.includes(category) ? 'chosen' : ''}`}>
+          {more.includes(category) ? category : 'More'} <ChevronDown size={16} />
+          <select
+            aria-label="More categories"
+            value={more.includes(category) ? category : ''}
+            onChange={(e) => setCategory(e.target.value || all)}
+          >
+            <option value="">All categories</option>
+            {more.map((c) => (
+              <option key={c}>{c}</option>
+            ))}
+          </select>
+        </label>
+        <button
+          className="favorites"
+          aria-pressed={category === 'Favorites'}
+          onClick={() => setCategory(category === 'Favorites' ? all : 'Favorites')}
+        >
+          <Heart size={17} />
+          Favorites
+        </button>
+      </div>
+      <span className="sr-only" role="status">
+        {visible.length} templates
+      </span>
+      <div className="template-gallery">
+        {visible.map((template) => {
+          const custom = customTemplateIds.includes(template.id)
+          const saved = favorites.includes(template.id)
+          return (
+            <article key={template.id} className="template-card">
+              <button
+                className="thumbnail"
+                style={{ backgroundColor: mats[template.id] ?? mats[template.category] }}
+                onClick={() => setPreview(template)}
+                aria-label={`Preview ${template.name}`}
+              >
+                <CertificatePreview template={template} compact />
+              </button>
+              <div className="caption">
                 <button
-                  type="button"
-                  className="template-use-button"
-                  onClick={(event) => {
-                    event.stopPropagation()
-                    onUseTemplate(template)
-                  }}
+                  className="template-title"
+                  onClick={() => onUseTemplate(template)}
+                  title="Use template"
+                  aria-label={`Use ${template.name}`}
                 >
-                  Use template <span aria-hidden="true">→</span>
+                  <strong>{template.name}</strong>
+                  <span>{custom ? 'My templates' : template.category}</span>
                 </button>
-                {custom && onDeleteTemplate && (
+                {custom && (
                   <button
-                    type="button"
-                    className="template-delete-button"
-                    onClick={(event) => {
-                      event.stopPropagation()
-                      onDeleteTemplate(template)
-                    }}
+                    className="delete"
+                    onClick={() => onDeleteTemplate(template)}
                     aria-label={`Delete ${template.name}`}
                   >
-                    ×
+                    <Trash2 size={18} />
                   </button>
                 )}
+                <button
+                  className="favorite"
+                  aria-label={`Favorite ${template.name}`}
+                  aria-pressed={saved}
+                  onClick={() => toggleFavorite(template.id)}
+                >
+                  <Heart size={21} fill={saved ? 'currentColor' : 'none'} />
+                </button>
               </div>
-            </div>
-          </article>
-        )
-      })}
-    </div>
+            </article>
+          )
+        })}
+      </div>
+      {!visible.length && (
+        <div className="empty-state">
+          <h2>{category === 'Favorites' && !query ? 'No favorites yet' : 'No matching templates'}</h2>
+          <p>
+            {category === 'Favorites' && !query
+              ? 'Select the heart on a design to save it here.'
+              : 'Try another style or search term.'}
+          </p>
+          <button
+            onClick={() => {
+              setCategory(all)
+              setQuery('')
+            }}
+          >
+            View all templates
+          </button>
+        </div>
+      )}
+      {preview && <Preview template={preview} onUseTemplate={onUseTemplate} onClose={() => setPreview(null)} />}
+    </section>
   )
 }

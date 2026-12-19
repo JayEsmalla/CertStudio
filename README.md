@@ -6,10 +6,10 @@ The original single-certificate HTML prototype has been rebuilt with **React + T
 
 ## Workflow
 
-1. **Templates** — choose from the presentation-ready template library or a custom template saved locally.
-2. **Editor** — customize text, shapes, lines, uploaded images, typography, colors, position, size, rotation, opacity, locking, and layer order.
-3. **Recipients** — import recipient data, review every row, rename/map fields, disable unwanted records, and preview merged certificates.
-4. **Generate** — export a selected recipient PDF, one combined multi-page PDF, or a ZIP containing individual PDFs.
+1. **Templates** — browse 21 designs by style or occasion. Select a preview to enlarge it, or choose the name to open it directly. Hearts save favorites in this browser. Custom designs appear under **More → My templates**.
+2. **Editor** — fill in shared details in Quick setup. Use the advanced editor for typography, colors, images, and layout. The new illustrated designs keep the artwork together on a locked, replaceable image layer.
+3. **Recipients** — add names manually or import a file. Edit columns to match certificate fields, deselect unwanted rows, and preview each result.
+4. **Export** — export a selected recipient PDF, one combined multi-page PDF, or a ZIP containing individual PDFs.
 
 ## Recipient imports
 
@@ -44,7 +44,7 @@ The certificate canvas supports:
 - Dragging and resizing elements
 - Text editing and typography controls
 - Shapes and divider lines
-- Uploaded PNG, JPEG, WebP, and SVG images for logos, signatures, seals, or decorative artwork
+- Uploaded PNG, JPEG, and WebP images for logos, signatures, seals, or decorative artwork
 - Image fit and corner-radius controls
 - Rotation and opacity
 - Locking elements
@@ -79,6 +79,7 @@ npm run dev
 Validation:
 
 ```bash
+npm run test:run
 npm run typecheck
 npm run build
 ```
@@ -90,7 +91,7 @@ npm run build
 - html2canvas for certificate rendering (lazy-loaded)
 - jsPDF for PDF generation (lazy-loaded)
 - JSZip for individual-certificate archives (lazy-loaded)
-- Self-hosted Fontsource packages for Inter, DM Sans, and DM Serif Display
+- Self-hosted Fontsource packages for DM Sans, Inter, DM Serif Display, Cormorant Garamond, Great Vibes, Caveat, and Baloo 2
 
 ## Production hardening
 

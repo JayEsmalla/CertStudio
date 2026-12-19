@@ -43,13 +43,18 @@ function estimatedTextUnits(value: string) {
 function fittedFontSize(element: CertificateTextElement, mergeValues?: RecipientValues) {
   if (!element.autoFit) return element.fontSize
 
-  const renderedText = splitMergeText(element.text, mergeValues).map((part) => part.value).join('')
-  const longestLine = renderedText.split('\n').reduce((longest, line) => line.length > longest.length ? line : longest, '')
+  const renderedText = splitMergeText(element.text, mergeValues)
+    .map((part) => part.value)
+    .join('')
+  const longestLine = renderedText
+    .split('\n')
+    .reduce((longest, line) => (line.length > longest.length ? line : longest), '')
   const estimatedWidth = estimatedTextUnits(longestLine) * element.fontSize
   const availableWidth = element.width * 0.94
   if (!estimatedWidth || estimatedWidth <= availableWidth) return element.fontSize
 
-  const minimum = element.minFontSize ?? Math.min(element.fontSize, Math.max(8, Math.round(element.fontSize * 0.42)))
+  const minimum =
+    element.minFontSize ?? Math.min(element.fontSize, Math.max(8, Math.round(element.fontSize * 0.42)))
   return Math.max(minimum, Math.floor(element.fontSize * (availableWidth / estimatedWidth)))
 }
 
@@ -76,7 +81,8 @@ function CertificateTextRender({ element, template, mergeValues }: CertificateTe
     const container = content?.parentElement
     if (!content || !container) return
 
-    const minimumFontSize = element.minFontSize ?? Math.min(element.fontSize, Math.max(8, Math.round(element.fontSize * 0.42)))
+    const minimumFontSize =
+      element.minFontSize ?? Math.min(element.fontSize, Math.max(8, Math.round(element.fontSize * 0.42)))
     const minimumScale = minimumFontSize / element.fontSize
 
     const fit = () => {
@@ -90,14 +96,31 @@ function CertificateTextRender({ element, template, mergeValues }: CertificateTe
       const intrinsicWidth = renderedWidth / currentScale
       if (!intrinsicWidth) return
       const nextScale = clamp(availableWidth / intrinsicWidth, minimumScale, 1)
-      setFitScale((current) => Math.abs(current - nextScale) < 0.005 ? current : nextScale)
+      setFitScale((current) => (Math.abs(current - nextScale) < 0.005 ? current : nextScale))
     }
 
     fit()
+    let disposed = false
+    void document.fonts.ready.then(() => {
+      if (!disposed) fit()
+    })
     const observer = new ResizeObserver(fit)
     observer.observe(container)
-    return () => observer.disconnect()
-  }, [element.autoFit, element.fontSize, element.minFontSize, element.width, fitScale, renderedText])
+    return () => {
+      disposed = true
+      observer.disconnect()
+    }
+  }, [
+    element.autoFit,
+    element.fontSize,
+    element.minFontSize,
+    element.fontFamily,
+    element.fontWeight,
+    element.letterSpacing,
+    element.width,
+    fitScale,
+    renderedText,
+  ])
 
   const fontSize = `${((element.fontSize * fitScale) / template.width) * 100}cqw`
 
@@ -110,18 +133,26 @@ function CertificateTextRender({ element, template, mergeValues }: CertificateTe
         fontSize,
         fontWeight: element.fontWeight,
         fontStyle: element.fontStyle,
-        letterSpacing: element.letterSpacing,
+        letterSpacing: `${((element.letterSpacing ?? 0) / template.width) * 100}cqw`,
         lineHeight: element.lineHeight,
         textAlign: element.textAlign,
         textTransform: element.uppercase ? 'uppercase' : undefined,
       }}
     >
-      <span ref={contentRef} className="text-content" style={{ whiteSpace: element.autoFit ? 'nowrap' : undefined }}>
-        {parts.map((part, index) => (
-          part.type === 'field' && !part.resolved
-            ? <span className="merge-placeholder" key={`${part.field}-${index}`}>{part.value}</span>
-            : <span key={`${part.type}-${index}`}>{part.value}</span>
-        ))}
+      <span
+        ref={contentRef}
+        className="text-content"
+        style={{ whiteSpace: element.autoFit ? 'nowrap' : undefined }}
+      >
+        {parts.map((part, index) =>
+          part.type === 'field' && !part.resolved ? (
+            <span className="merge-placeholder" key={`${part.field}-${index}`}>
+              {part.value}
+            </span>
+          ) : (
+            <span key={`${part.type}-${index}`}>{part.value}</span>
+          ),
+        )}
       </span>
     </div>
   )
@@ -152,6 +183,7 @@ export default function CertificatePreview({
 }: CertificatePreviewProps) {
   const canvasRef = useRef<HTMLDivElement>(null)
   const dragRef = useRef<DragState | null>(null)
+  const units = (value?: number) => (value === undefined ? undefined : `${(value / template.width) * 100}cqw`)
   const mergeValues = getTemplateMergeValues(template, data, compact)
 
   const startDrag = (
@@ -271,8 +303,14 @@ export default function CertificatePreview({
             role={interactive ? 'button' : undefined}
             tabIndex={interactive ? 0 : undefined}
             aria-pressed={interactive ? selected : undefined}
-            aria-label={interactive ? `${element.name}, ${element.type} element${element.locked ? ', locked' : ''}` : undefined}
-            onFocus={() => { if (interactive) onSelectElement?.(element.id) }}
+            aria-label={
+              interactive
+                ? `${element.name}, ${element.type} element${element.locked ? ', locked' : ''}`
+                : undefined
+            }
+            onFocus={() => {
+              if (interactive) onSelectElement?.(element.id)
+            }}
             onKeyDown={(event) => handleElementKeyDown(element, event)}
             onPointerDown={(event) => startDrag('move', element, event)}
           >
@@ -281,8 +319,10 @@ export default function CertificatePreview({
                 className="shape-render"
                 style={{
                   background: element.fill,
-                  border: element.stroke ? `${element.strokeWidth ?? 1}px solid ${element.stroke}` : undefined,
-                  borderRadius: element.borderRadius,
+                  border: element.stroke
+                    ? `${units(element.strokeWidth ?? 1)} solid ${element.stroke}`
+                    : undefined,
+                  borderRadius: units(element.borderRadius),
                 }}
               />
             )}
@@ -290,28 +330,31 @@ export default function CertificatePreview({
             {element.type === 'line' && (
               <div
                 className="line-render"
-                style={{ background: element.color, height: element.thickness }}
+                style={{ background: element.color, height: units(element.thickness) }}
               />
             )}
 
-            {element.type === 'image' && (() => {
-              const imageSource = element.src ?? (compact ? element.sampleSrc : undefined)
-              return imageSource ? (
-                <img
-                  className="image-render"
-                  src={imageSource}
-                  alt={compact && !element.src ? `${element.name} sample` : element.name}
-                  draggable={false}
-                  style={{ objectFit: element.objectFit, borderRadius: element.borderRadius }}
-                />
-              ) : (interactive || compact || data === undefined) ? (
-                <div className="image-slot-placeholder" style={{ borderRadius: element.borderRadius }}>
-                  <span>{element.placeholderLabel ?? element.name}</span>
-                </div>
-              ) : null
-            })()}
+            {element.type === 'image' &&
+              (() => {
+                const imageSource = element.src ?? (compact ? element.sampleSrc : undefined)
+                return imageSource ? (
+                  <img
+                    className="image-render"
+                    src={imageSource}
+                    alt={compact && !element.src ? `${element.name} sample` : element.name}
+                    draggable={false}
+                    style={{ objectFit: element.objectFit, borderRadius: units(element.borderRadius) }}
+                  />
+                ) : interactive || compact || data === undefined ? (
+                  <div className="image-slot-placeholder" style={{ borderRadius: units(element.borderRadius) }}>
+                    <span>{element.placeholderLabel ?? element.name}</span>
+                  </div>
+                ) : null
+              })()}
 
-            {element.type === 'text' && <CertificateTextRender element={element} template={template} mergeValues={mergeValues} />}
+            {element.type === 'text' && (
+              <CertificateTextRender element={element} template={template} mergeValues={mergeValues} />
+            )}
 
             {interactive && selected && !element.locked && (
               <div

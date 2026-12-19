@@ -1,3 +1,4 @@
+import { Files, FileArchive, FileText, Download } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import CertificatePreview from './CertificatePreview'
 import {
@@ -57,9 +58,14 @@ export default function GeneratePanel({ template, dataset, onBack }: GeneratePan
     abortController.current = controller
     setError('')
     setActiveExport(mode)
-    setProgress({ completed: 0, total: mode === 'single' ? 1 : enabledRows.length, label: 'Preparing certificate output' })
+    setProgress({
+      completed: 0,
+      total: mode === 'single' ? 1 : enabledRows.length,
+      label: 'Preparing certificate output',
+    })
 
-    const onProgress = (completed: number, total: number, label: string) => setProgress({ completed, total, label })
+    const onProgress = (completed: number, total: number, label: string) =>
+      setProgress({ completed, total, label })
 
     try {
       if (mode === 'combined') {
@@ -73,7 +79,13 @@ export default function GeneratePanel({ template, dataset, onBack }: GeneratePan
       }
     } catch (exportError) {
       const cancelled = exportError instanceof DOMException && exportError.name === 'AbortError'
-      setError(cancelled ? 'Export cancelled.' : exportError instanceof Error ? exportError.message : 'Certificate export failed.')
+      setError(
+        cancelled
+          ? 'Export cancelled.'
+          : exportError instanceof Error
+            ? exportError.message
+            : 'Certificate export failed.',
+      )
     } finally {
       abortController.current = null
       setRenderRow(null)
@@ -86,72 +98,144 @@ export default function GeneratePanel({ template, dataset, onBack }: GeneratePan
 
   return (
     <section className="generate-stage">
-      <div className="generate-header">
-        <div>
-          <div className="eyebrow">Generation</div>
-          <h2>Export the approved certificate batch.</h2>
-          <p>Every file is rendered from the same certificate component used in your preview. Large batches are processed sequentially and automatically split into safe output parts.</p>
-        </div>
-        <div className="recipient-summary"><strong>{enabledRows.length}</strong><span>certificates ready</span></div>
+      <div className="stage-header">
+        <h2>Export certificates</h2>
+        {integrity.canGenerate && <span>{enabledRows.length} ready</span>}
       </div>
-
       {!integrity.canGenerate ? (
         <div className="generate-empty">
-          <strong>{!enabledRows.length ? 'No enabled recipients.' : 'Recipient data needs attention.'}</strong>
-          <p>{!enabledRows.length ? 'Return to the Recipients step and enable at least one row before generating files.' : `${integrity.invalidCount} enabled recipient${integrity.invalidCount === 1 ? '' : 's'} still have missing required certificate data. Resolve them before exporting.`}</p>
-          <button type="button" onClick={onBack}>← Back to Recipients</button>
+          <strong>{!enabledRows.length ? 'Choose recipients first' : 'Recipient data needs attention.'}</strong>
+          <p>
+            {!enabledRows.length
+              ? 'Enter names or import a list to personalize your design.'
+              : `${integrity.invalidCount} enabled recipient${integrity.invalidCount === 1 ? '' : 's'} still have missing required certificate data. Resolve them before exporting.`}
+          </p>
+          <button type="button" onClick={onBack}>
+            ← Review recipients
+          </button>
         </div>
       ) : (
         <div className="generate-layout">
           <div className="generate-preview-card">
             <div className="preview-card-heading">
-              <div><strong>Final preview</strong><span>{selectedRow?.values.name || 'Selected recipient'}</span></div>
-              <select aria-label="Preview recipient" value={selectedRow?.id ?? ''} onChange={(event) => setSelectedId(event.target.value)} disabled={Boolean(activeExport)}>
-                {enabledRows.map((row, index) => <option key={row.id} value={row.id}>{row.values.name || `Recipient ${index + 1}`}</option>)}
+              <div>
+                <strong>Final preview</strong>
+              </div>
+              <select
+                aria-label="Preview recipient"
+                value={selectedRow?.id ?? ''}
+                onChange={(event) => setSelectedId(event.target.value)}
+                disabled={Boolean(activeExport)}
+              >
+                {enabledRows.map((row, index) => (
+                  <option key={row.id} value={row.id}>
+                    {row.values.name || `Recipient ${index + 1}`}
+                  </option>
+                ))}
               </select>
             </div>
-            <CertificatePreview template={template} data={selectedRow?.values} className="generate-certificate-preview" />
+            <CertificatePreview
+              template={template}
+              data={selectedRow?.values}
+              className="generate-certificate-preview"
+            />
             <div className="generate-preview-meta">
               <span>{template.name}</span>
               <span>{template.orientation}</span>
-              <span>{template.width} × {template.height}</span>
+              <span>
+                {template.width} × {template.height}
+              </span>
             </div>
           </div>
 
           <aside className="export-options-card">
-            <div className="export-heading"><div className="eyebrow">Download options</div><h3>Choose your output.</h3></div>
+            <h3>Download options</h3>
 
-            <button className="export-option" type="button" disabled={Boolean(activeExport)} onClick={() => void runExport('combined')}>
-              <span className="export-option-icon">▤</span>
-              <span><strong>Combined PDF</strong><small>One PDF per safe batch of up to 250 recipients.</small><em className="export-badge">Recommended</em></span>
-              <span>→</span>
+            <button
+              className="export-option"
+              type="button"
+              disabled={Boolean(activeExport)}
+              onClick={() => void runExport('combined')}
+            >
+              <span className="export-option-icon">
+                <Files size={21} />
+              </span>
+              <span>
+                <strong>Combined PDF</strong>
+                <small>Up to 250 certificates per file.</small>
+              </span>
+              <Download size={18} />
             </button>
 
-            <button className="export-option" type="button" disabled={Boolean(activeExport)} onClick={() => void runExport('zip')}>
-              <span className="export-option-icon">⌑</span>
-              <span><strong>ZIP of individual PDFs</strong><small>Separate PDFs packaged in bounded ZIP parts for reliable browser memory use.</small></span>
-              <span>→</span>
+            <button
+              className="export-option"
+              type="button"
+              disabled={Boolean(activeExport)}
+              onClick={() => void runExport('zip')}
+            >
+              <span className="export-option-icon">
+                <FileArchive size={21} />
+              </span>
+              <span>
+                <strong>ZIP of individual PDFs</strong>
+                <small>One file per person, up to 100 per ZIP.</small>
+              </span>
+              <Download size={18} />
             </button>
 
-            <button className="export-option" type="button" disabled={Boolean(activeExport) || !selectedRow} onClick={() => void runExport('single')}>
-              <span className="export-option-icon">□</span>
-              <span><strong>Selected recipient PDF</strong><small>Download only the certificate currently shown in the preview.</small></span>
-              <span>→</span>
+            <button
+              className="export-option"
+              type="button"
+              disabled={Boolean(activeExport) || !selectedRow}
+              onClick={() => void runExport('single')}
+            >
+              <span className="export-option-icon">
+                <FileText size={21} />
+              </span>
+              <span>
+                <strong>Selected recipient PDF</strong>
+                <small>Only the certificate shown here.</small>
+              </span>
+              <Download size={18} />
             </button>
 
             {activeExport && (
               <div className="export-progress" aria-live="polite">
-                <div><strong>{progress.label}</strong><span>{percent}%</span></div>
-                <div className="progress-track" role="progressbar" aria-label="Certificate export progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}><div style={{ width: `${percent}%` }} /></div>
+                <div>
+                  <strong>{progress.label}</strong>
+                  <span>{percent}%</span>
+                </div>
+                <div
+                  className="progress-track"
+                  role="progressbar"
+                  aria-label="Certificate export progress"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={percent}
+                >
+                  <div style={{ width: `${percent}%` }} />
+                </div>
                 <div className="export-progress-footer">
-                  <small>{progress.total ? `${Math.min(progress.completed, progress.total)} of ${progress.total}` : 'Preparing'}</small>
-                  <button className="cancel-export" type="button" onClick={cancelExport}>Cancel</button>
+                  <small>
+                    {progress.total
+                      ? `${Math.min(progress.completed, progress.total)} of ${progress.total}`
+                      : 'Preparing'}
+                  </small>
+                  <button className="cancel-export" type="button" onClick={cancelExport}>
+                    Cancel
+                  </button>
                 </div>
               </div>
             )}
-            {error && <div className="import-error export-error" role="alert">{error}</div>}
+            {error && (
+              <div className="import-error export-error" role="alert">
+                {error}
+              </div>
+            )}
 
-            <button className="back-to-recipients" type="button" disabled={Boolean(activeExport)} onClick={onBack}>← Review recipients</button>
+            <button className="back-to-recipients" type="button" disabled={Boolean(activeExport)} onClick={onBack}>
+              ← Review recipients
+            </button>
           </aside>
         </div>
       )}

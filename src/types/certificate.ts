@@ -1,5 +1,19 @@
 export type CertificateOrientation = 'landscape' | 'portrait'
-export type CertificateCategory = 'Academic' | 'Corporate' | 'Modern' | 'Community' | 'Elegant' | 'Event' | 'Institutional' | 'Healthcare' | 'Training' | 'Award'
+export type CertificateCategory =
+  | 'Professional'
+  | 'Cute'
+  | 'Creative'
+  | 'Minimal'
+  | 'Academic'
+  | 'Corporate'
+  | 'Modern'
+  | 'Community'
+  | 'Elegant'
+  | 'Event'
+  | 'Institutional'
+  | 'Healthcare'
+  | 'Training'
+  | 'Award'
 export type TextAlign = 'left' | 'center' | 'right'
 export type CertificateQuickFieldGroup = 'organization' | 'certificate' | 'signatories'
 export type CertificateQuickFieldKind = 'text' | 'textarea' | 'date'
@@ -86,7 +100,8 @@ export type CertificateImageElement = CertificateElementBase & {
   placeholderLabel?: string
 }
 
-export type CertificateElement = CertificateTextElement | CertificateShapeElement | CertificateLineElement | CertificateImageElement
+export type CertificateElement =
+  CertificateTextElement | CertificateShapeElement | CertificateLineElement | CertificateImageElement
 
 export type CertificateTemplate = {
   id: string

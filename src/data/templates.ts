@@ -1,3 +1,4 @@
+import { collection } from './collection'
 import type {
   CertificateElement,
   CertificateImageElement,
@@ -177,6 +178,7 @@ function premium(details: {
 }
 
 export const starterTemplates: CertificateTemplate[] = [
+  ...collection,
   {
     id: 'academic-gold',
     name: 'Academic Prestige',
@@ -234,7 +236,6 @@ export const starterTemplates: CertificateTemplate[] = [
       rule('academic-sign-rule', 'Signature line', 735, 636, 220, '#b9aa8c', 1),
       text('academic-sign', 'Signatory', '{{signatory}}', 700, 641, 290, 25, 13, '#403d38', { textAlign: 'right', fontWeight: 700 }),
       text('academic-sign-title', 'Signatory title', '{{signatory_title}}', 700, 666, 290, 22, 10, '#7a7469', { textAlign: 'right' }),
-      text('academic-footer', 'Certificate note', 'OFFICIAL CERTIFICATE · VERIFIED BY THE ISSUING ORGANIZATION', 315, 718, 493, 20, 8, '#a09480', { letterSpacing: 1.4 }),
     ],
   },
   {
@@ -278,7 +279,6 @@ export const starterTemplates: CertificateTemplate[] = [
       shape('corp-ghost-one', 'Background geometry', 878, 72, 205, 205, '#e6f6fc', { borderRadius: 999, opacity: 0.8 }),
       shape('corp-ghost-two', 'Background geometry', 930, 124, 100, 100, '#f8fafc', { borderRadius: 999 }),
       imageSlot('corp-logo', 'Company logo', 'logo', 'Logo', 28, 44, 70, 70, 12),
-      text('corp-brand-note', 'Brand sidebar label', 'OFFICIAL\nCERTIFICATE', 24, 152, 79, 84, 13, '#dbeafe', { fontWeight: 800, letterSpacing: 1.5, lineHeight: 1.5 }),
       text('corp-org', 'Organization', '{{organization}}', 181, 77, 700, 32, 15, '#475569', { textAlign: 'left', fontWeight: 800, letterSpacing: 2.2, uppercase: true }),
       text('corp-kicker', 'Certificate kicker', 'PROFESSIONAL DEVELOPMENT', 181, 145, 410, 24, 10, '#0284c7', { textAlign: 'left', fontWeight: 800, letterSpacing: 1.8 }),
       text('corp-title', 'Certificate title', 'CERTIFICATE OF COMPLETION', 181, 177, 790, 63, 38, '#0f172a', { textAlign: 'left', fontWeight: 800, letterSpacing: .5 }),
@@ -295,7 +295,6 @@ export const starterTemplates: CertificateTemplate[] = [
       rule('corp-sign-rule', 'Signature line', 694, 611, 220, '#aab7c7', 1),
       text('corp-sign', 'Signatory', '{{signatory}}', 676, 617, 260, 24, 12, '#233044', { textAlign: 'right', fontWeight: 800 }),
       text('corp-sign-title', 'Signatory title', '{{signatory_title}}', 676, 641, 260, 20, 9, '#758397', { textAlign: 'right' }),
-      text('corp-footer', 'Certificate note', 'Issued by {{organization}} · Official learning record', 181, 712, 790, 20, 8, '#94a3b8', { textAlign: 'left', letterSpacing: .7 }),
     ],
   },
   {
@@ -338,7 +337,6 @@ export const starterTemplates: CertificateTemplate[] = [
       shape('modern-block-one', 'Decorative block', 64, 612, 66, 66, '#6d5dfc', { borderRadius: 14, opacity: 0.09, rotation: -10 }),
       imageSlot('modern-logo', 'Organization logo', 'logo', 'Logo', 74, 63, 74, 74, 14),
       text('modern-org', 'Organization', '{{organization}}', 173, 77, 590, 31, 14, '#657084', { textAlign: 'left', fontWeight: 800, letterSpacing: 2.2, uppercase: true }),
-      text('modern-kicker', 'Certificate kicker', 'OFFICIAL RECOGNITION', 74, 183, 300, 24, 9, '#6d5dfc', { textAlign: 'left', fontWeight: 800, letterSpacing: 1.8 }),
       text('modern-title', 'Certificate title', 'RECOGNITION CERTIFICATE', 74, 220, 920, 67, 43, '#131827', { textAlign: 'left', fontFamily: 'DM Serif Display, serif', letterSpacing: .5 }),
       text('modern-copy', 'Presentation phrase', 'Presented with appreciation to', 74, 310, 400, 27, 14, '#8b93a3', { textAlign: 'left', fontStyle: 'italic' }),
       text('modern-name', 'Recipient name', '{{name}}', 74, 344, 905, 83, 55, '#6d5dfc', { textAlign: 'left', fontFamily: 'DM Serif Display, serif' }),
@@ -351,7 +349,6 @@ export const starterTemplates: CertificateTemplate[] = [
       imageSlot('modern-signature', 'Signature image', 'signature', 'Signature', 746, 574, 170, 46),
       text('modern-sign', 'Signatory', '{{signatory}}', 705, 622, 275, 24, 12, '#313949', { textAlign: 'right', fontWeight: 800 }),
       text('modern-sign-title', 'Signatory title', '{{signatory_title}}', 705, 647, 275, 20, 9, '#8993a5', { textAlign: 'right' }),
-      text('modern-footer', 'Certificate note', 'Designed for recognition. Issued with confidence.', 74, 710, 500, 20, 8, '#9aa3b3', { textAlign: 'left', letterSpacing: .8 }),
     ],
   },
   {
@@ -410,7 +407,6 @@ export const starterTemplates: CertificateTemplate[] = [
       rule('community-sign-rule', 'Signature line', 710, 623, 220, '#abc6bc', 1),
       text('community-sign', 'Signatory', '{{signatory}}', 686, 628, 270, 24, 12, '#294f41', { textAlign: 'right', fontWeight: 800 }),
       text('community-sign-title', 'Signatory title', '{{signatory_title}}', 686, 652, 270, 20, 9, '#71877f', { textAlign: 'right' }),
-      text('community-footer', 'Certificate note', 'Issued in recognition of service, partnership, and community impact.', 261, 711, 601, 20, 8, '#91a29c', { letterSpacing: .7 }),
     ],
   },
   {
@@ -467,7 +463,6 @@ export const starterTemplates: CertificateTemplate[] = [
       rule('plum-sign-rule', 'Signature line', 715, 622, 220, '#cdbdc8', 1),
       text('plum-sign', 'Signatory', '{{signatory}}', 690, 628, 270, 23, 12, '#4d4149', { textAlign: 'right', fontWeight: 800 }),
       text('plum-sign-title', 'Signatory title', '{{signatory_title}}', 690, 652, 270, 20, 9, '#887c84', { textAlign: 'right' }),
-      text('plum-footer', 'Certificate note', 'EXCELLENCE · LEADERSHIP · DISTINCTION', 357, 711, 409, 20, 8, '#a58f9f', { letterSpacing: 2 }),
     ],
   },
   {
@@ -527,7 +522,6 @@ export const starterTemplates: CertificateTemplate[] = [
       rule('event-sign-rule', 'Signature line', 675, 605, 220, '#d3b5ae', 1),
       text('event-sign', 'Signatory', '{{signatory}}', 650, 611, 270, 23, 12, '#584c49', { textAlign: 'right', fontWeight: 800 }),
       text('event-sign-title', 'Signatory title', '{{signatory_title}}', 650, 635, 270, 20, 9, '#907d78', { textAlign: 'right' }),
-      text('event-footer', 'Certificate note', 'PARTICIPATION · LEARNING · CONNECTION', 357, 710, 409, 20, 8, '#aa8d87', { letterSpacing: 1.8 }),
     ],
   },
   {
@@ -575,7 +569,6 @@ export const starterTemplates: CertificateTemplate[] = [
       shape('institutional-seal-back', 'Seal backing', 76, 55, 92, 92, '#ffffff', { borderRadius: 999, stroke: '#d4c294', strokeWidth: 2 }),
       imageSlot('institutional-logo', 'Official seal or logo', 'logo', 'Official seal', 87, 66, 70, 70, 999),
       text('institutional-org', 'Organization', '{{organization}}', 197, 66, 744, 38, 17, '#ffffff', { textAlign: 'left', fontWeight: 800, letterSpacing: 2.3, uppercase: true }),
-      text('institutional-header-note', 'Header note', 'OFFICIAL INSTITUTIONAL CERTIFICATE', 197, 108, 580, 22, 9, '#c9d7ea', { textAlign: 'left', fontWeight: 700, letterSpacing: 1.7 }),
       text('institutional-title', 'Certificate title', 'CERTIFICATE OF RECOGNITION', 125, 215, 873, 63, 39, '#17375f', { fontFamily: 'DM Serif Display, serif', letterSpacing: 1.2 }),
       text('institutional-copy', 'Presentation phrase', 'This official recognition is conferred upon', 255, 301, 613, 29, 14, '#76869a', { fontStyle: 'italic' }),
       text('institutional-name', 'Recipient name', '{{name}}', 125, 340, 873, 80, 52, '#1f3653', { fontFamily: 'DM Serif Display, serif' }),
@@ -593,7 +586,6 @@ export const starterTemplates: CertificateTemplate[] = [
       rule('institutional-sign-rule-two', 'Second signature line', 750, 642, 225, '#a8b5c4', 1),
       text('institutional-sign-two', 'Second signatory', '{{secondary_signatory}}', 730, 648, 265, 23, 11, '#2d4057', { fontWeight: 800 }),
       text('institutional-sign-title-two', 'Second signatory title', '{{secondary_signatory_title}}', 730, 671, 265, 19, 9, '#7a8999'),
-      text('institutional-footer', 'Certificate note', 'OFFICIAL · AUTHORIZED · INSTITUTIONAL RECORD', 355, 728, 413, 18, 8, '#8e99a8', { letterSpacing: 1.7 }),
     ],
   },
   {
@@ -652,7 +644,6 @@ export const starterTemplates: CertificateTemplate[] = [
       rule('health-sign-rule', 'Signature line', 647, 610, 220, '#a8bac4', 1),
       text('health-sign', 'Signatory', '{{signatory}}', 620, 616, 270, 23, 12, '#314c5d', { textAlign: 'right', fontWeight: 800 }),
       text('health-sign-title', 'Signatory title', '{{signatory_title}}', 620, 640, 270, 19, 9, '#81929c', { textAlign: 'right' }),
-      text('health-footer', 'Certificate note', 'CARE · SAFETY · EXCELLENCE · CONTINUOUS LEARNING', 300, 716, 520, 18, 8, '#8ba0aa', { letterSpacing: 1.5 }),
     ],
   },
   {
@@ -710,7 +701,6 @@ export const starterTemplates: CertificateTemplate[] = [
       rule('training-sign-rule', 'Signature line', 681, 603, 220, '#aac0b6', 1),
       text('training-sign', 'Signatory', '{{signatory}}', 655, 610, 270, 22, 12, '#30483e', { textAlign: 'right', fontWeight: 800 }),
       text('training-sign-title', 'Signatory title', '{{signatory_title}}', 655, 633, 270, 19, 9, '#83968e', { textAlign: 'right' }),
-      text('training-footer', 'Certificate note', 'A PROFESSIONAL LEARNING CREDENTIAL ISSUED BY {{organization}}', 255, 716, 615, 18, 8, '#8c9c96', { letterSpacing: 1.2 }),
     ],
   },
   {
@@ -769,7 +759,6 @@ export const starterTemplates: CertificateTemplate[] = [
       rule('speaker-sign-rule', 'Signature line', 703, 602, 220, '#d2bbc3', 1),
       text('speaker-sign', 'Signatory', '{{signatory}}', 676, 609, 270, 22, 12, '#56474e', { textAlign: 'right', fontWeight: 800 }),
       text('speaker-sign-title', 'Signatory title', '{{signatory_title}}', 676, 632, 270, 19, 9, '#94828a', { textAlign: 'right' }),
-      text('speaker-footer', 'Certificate note', 'KNOWLEDGE SHARED · IMPACT CREATED', 480, 711, 365, 18, 8, '#a28f97', { letterSpacing: 1.5 }),
     ],
   },
   {
@@ -827,7 +816,6 @@ export const starterTemplates: CertificateTemplate[] = [
       imageSlot('volunteer-signature', 'Signature image', 'signature', 'Signature', 662, 565, 165, 44),
       text('volunteer-sign', 'Signatory', '{{signatory}}', 640, 614, 245, 22, 12, '#405865', { textAlign: 'right', fontWeight: 800 }),
       text('volunteer-sign-title', 'Signatory title', '{{signatory_title}}', 640, 638, 245, 19, 9, '#87949a', { textAlign: 'right' }),
-      text('volunteer-footer', 'Certificate note', 'THANK YOU FOR MAKING A DIFFERENCE', 389, 711, 345, 18, 8, '#9b8d7f', { letterSpacing: 1.5 }),
     ],
   },
   {
@@ -886,7 +874,6 @@ export const starterTemplates: CertificateTemplate[] = [
       rule('award-sign-rule', 'Signature line', 638, 608, 220, '#abb4c0', 1),
       text('award-sign', 'Signatory', '{{signatory}}', 612, 614, 270, 22, 12, '#334155', { textAlign: 'right', fontWeight: 800 }),
       text('award-sign-title', 'Signatory title', '{{signatory_title}}', 612, 637, 270, 19, 9, '#8791a0', { textAlign: 'right' }),
-      text('award-footer', 'Certificate note', 'RECOGNIZING EXCELLENCE AT THE HIGHEST LEVEL', 370, 711, 475, 18, 8, '#929baa', { letterSpacing: 1.4 }),
     ],
   },
 ]

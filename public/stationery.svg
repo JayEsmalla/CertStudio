@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 230" fill="none">
+ <defs>
+  <linearGradient id="paper" x2=".8" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#faf8ff"/></linearGradient>
+  <linearGradient id="card" x2=".5" y2="1"><stop stop-color="#aba4ff"/><stop offset="1" stop-color="#7964fa"/></linearGradient>
+  <linearGradient id="brass" x2=".3" y2="1"><stop stop-color="#fff1ad"/><stop offset=".43" stop-color="#ffc548"/><stop offset="1" stop-color="#ee8513"/></linearGradient>
+  <linearGradient id="pen" x2="0" y2="1"><stop stop-color="#201960"/><stop offset=".24" stop-color="#574bb1"/><stop offset=".46" stop-color="#312884"/><stop offset="1" stop-color="#16114a"/></linearGradient>
+  <filter id="shadow" x="-35%" y="-40%" width="180%" height="200%"><feDropShadow dx="2" dy="9" stdDeviation="9" flood-color="#34237f" flood-opacity=".21"/></filter>
+  <path id="shine" d="M0 -20Q2 -2 16 0Q2 2 0 20Q-2 2 -16 0Q-2 -2 0 -20"/>
+  <path id="ray" d="M0 -36L4.8 -30H-4.8Z" fill="#ffbf35"/>
+  <g id="rays"><use href="#ray"/><use href="#ray" transform="rotate(15)"/><use href="#ray" transform="rotate(30)"/><use href="#ray" transform="rotate(45)"/><use href="#ray" transform="rotate(60)"/><use href="#ray" transform="rotate(75)"/></g>
+ </defs>
+ <path stroke="#b8aefa" stroke-width="1.8" d="M4 252C15 179 121 192 131 113C139 64 65 76 89 122C121 185 237 36 304 164S564 191 597 116C616 72 563 71 574 111C588 167 681 115 723 34" stroke-linecap="round" stroke-dasharray="6 7"/>
+ <g transform="translate(323 146) rotate(-12)" filter="url(#shadow)">
+  <rect x="-143" y="-101" width="298" height="218" rx="8" fill="url(#card)"/>
+  <rect x="-134" y="-91" width="279" height="197" rx="3" stroke="#c8c0ff" stroke-width="2"/>
+ </g>
+ <g transform="translate(362 151) rotate(10)" filter="url(#shadow)">
+  <rect x="-157" y="-110" width="314" height="220" rx="7" fill="url(#paper)"/>
+  <path d="M-141 -75q19 0 19 -19h244q0 19 19 19V75q-19 0 -19 19h-244q0 -19 -19 -19Z" stroke="#8e80f4" stroke-width="3"/>
+  <path d="M-134 -68q18 -3 18 -19h232q1 17 18 19V68q-18 2 -18 19h-232q0 -16 -18 -19Z" stroke="#cbc3ff" stroke-width="1.5"/>
+  <path d="M-142 -95v13q13 0 13-13M142 -95v13q-13 0 -13-13M-142 95V82q13 0 13 13" fill="#a698ff"/>
+  <g stroke-linecap="round">
+   <path d="M-62 -55H62" stroke="#483aab" stroke-width="11"/>
+   <path d="M-32 -35H32" stroke="#a89eee" stroke-width="5"/>
+   <path d="M-75 11H55M-89 26H51M-54 41H42" stroke="#d8d5f6" stroke-width="5"/>
+   <path d="M-81 -10h66m30 0h66" stroke="#fbc563" stroke-width="2"/>
+   <use href="#shine" fill="#ffa826" transform="translate(0 -10) scale(.46)"/>
+   <path d="M-95 66q33 -39 19 -11t12 4q-8 16 9 3q11 -5 23 -4" stroke="#7264d7" stroke-width="2.4"/>
+  </g>
+  <g transform="translate(102 15) rotate(-2) scale(.94)">
+   <path fill="#4933d7" d="M-23 8 -37 78 -18 66 -7 81 5 18"/>
+   <path fill="#6c52ff" d="M0 18 14 79 26 63 45 73 23 7"/>
+   <g transform="scale(1.17)">
+    <circle r="32" fill="#ffbf35"/><use href="#rays"/><use href="#rays" transform="rotate(90)"/><use href="#rays" transform="rotate(180)"/><use href="#rays" transform="rotate(270)"/>
+    <circle r="28" fill="url(#brass)" stroke="#e79413" stroke-width="1.5"/><circle r="23" fill="none" stroke="#fff3b9" stroke-width="1.7"/>
+    <path d="M0 -17 5 -6 17 -5 8 4 10 15 0 9 -11 15 -9 4 -17 -5 -5 -6Z" fill="#fff8d7"/>
+   </g>
+  </g>
+ </g>
+ <g transform="translate(628 15) rotate(121)" filter="url(#shadow)">
+  <rect x="0" y="-11" width="177" height="22" rx="11" fill="url(#pen)"/>
+  <path d="M153 -11 192 -7V7L153 11Z" fill="url(#pen)"/>
+  <path d="M187 -9h7V9h-7zM194 -6l15 -3 24 9 -24 9 -15 -3Z" fill="url(#brass)"/>
+  <circle cx="210" r="2.3" fill="#45206b"/><path d="M210 0h23" stroke="#45206b"/>
+  <rect x="68" y="-13" width="7" height="26" rx="1" fill="url(#brass)"/>
+  <rect x="5" y="-13" width="59" height="26" rx="6" fill="url(#pen)"/>
+  <path d="M10 -12v15h45" stroke="#ffbf42" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+ </g>
+ <use href="#shine" fill="#f8aa24" transform="translate(130 45) scale(1.25)"/>
+ <use href="#shine" fill="#7e67f9" transform="translate(65 150) scale(.8)"/>
+ <use href="#shine" fill="#7056ee" transform="translate(517 35) scale(.74)"/>
+ <use href="#shine" fill="#ffb430" transform="translate(620 172) scale(1.12)"/>
+ <use href="#shine" fill="#907df7" transform="translate(594 197) scale(.52)"/>
+ <circle cx="169" cy="117" r="4" fill="#a690fc"/><circle cx="549" cy="178" r="4" fill="#9987f4"/>
+</svg>
