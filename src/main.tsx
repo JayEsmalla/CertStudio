@@ -23,6 +23,7 @@ import './styles.css'
 import './workspace.css'
 import './responsive.css'
 import './upload.css'
+import './images.css'
 
 const root = createRoot(document.getElementById('root')!)
 const unsupported = getUnsupportedBrowserFeatures()

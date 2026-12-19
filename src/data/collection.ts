@@ -1,4 +1,9 @@
-import type { CertificateTemplate, CertificateTextElement, CertificateElement } from '../types/certificate'
+import type {
+  CertificateTemplate,
+  CertificateTextElement,
+  CertificateElement,
+  CertificateImageElement,
+} from '../types/certificate'
 import * as art from './artwork'
 
 const serif = 'Cormorant Garamond, serif'
@@ -8,6 +13,15 @@ const sans = 'DM Sans, sans-serif'
 const hand = 'Caveat, cursive'
 const width = 1200
 const height = 848
+
+function svgImage(svg: string, x = 0, y = 0, w = width, h = height) {
+  return (
+    'data:image/svg+xml;base64,' +
+    btoa(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}">${svg}</svg>`,
+    )
+  )
+}
 
 type Design = {
   id: keyof typeof art
@@ -84,7 +98,31 @@ function design(d: Design): CertificateTemplate {
     autoFit: true,
     minFontSize: id === 'name' ? 16 : undefined,
   })
-  const background = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="848" viewBox="0 0 1200 848">${art[id]}</svg>`
+  const layers: CertificateImageElement[] = art[id].pieces.map(({ key, svg, name, x, y, width, height }) => ({
+    id: 'art-' + key,
+    name,
+    type: 'image',
+    slotKey: key,
+    objectFit: 'contain',
+    fallbackSrc: svgImage(svg, x, y, width, height),
+    x,
+    y,
+    width,
+    height,
+  }))
+  if (!layers.some((layer) => layer.slotKey === 'logo')) {
+    layers.push({
+      id: 'art-logo',
+      name: 'Organization logo',
+      slotKey: 'logo',
+      type: 'image',
+      objectFit: 'contain',
+      x: 510,
+      y: 72,
+      width: 180,
+      height: 115,
+    })
+  }
   const dateX = left ? 90 : cute ? 306 : id === 'heritage' ? 200 : id === 'garden' || id === 'space' ? 304 : 254
   const signX = left ? 412 : width - dateX - 240
   const footer = left ? 678 : cute ? 686 : 660
@@ -93,7 +131,8 @@ function design(d: Design): CertificateTemplate {
       id: 'art',
       name: 'Decorative artwork',
       type: 'image',
-      src: 'data:image/svg+xml;base64,' + btoa(background),
+      fallbackSrc: svgImage(art[id].background),
+      slotKey: 'background',
       x: 0,
       y: 0,
       width,
@@ -101,6 +140,7 @@ function design(d: Design): CertificateTemplate {
       locked: true,
       objectFit: 'fill',
     },
+    ...layers,
     text(
       'title',
       'Title',
@@ -172,6 +212,18 @@ function design(d: Design): CertificateTemplate {
     ),
     text('date', 'Issue date', '{{date}}', footer, 22, ink, labelFont, 600, 0, dateX, 240),
     text('signature', 'Signatory', '{{signatory}}', footer - 3, 42, ink, hand, 500, 0, signX, 240),
+    {
+      id: 'signature-image',
+      name: 'Signature image',
+      type: 'image',
+      slotKey: 'signature',
+      replacesTextId: 'signature',
+      x: signX,
+      y: footer - 38,
+      width: 240,
+      height: 68,
+      objectFit: 'contain',
+    },
     text('date-label', 'Date label', 'DATE', footer + 64, 16, ink, labelFont, 600, 3, dateX, 240),
     text('auth-label', 'Signature label', 'AUTHORIZED BY', footer + 64, 16, ink, labelFont, 600, 3, signX, 240),
   ]
@@ -195,6 +247,16 @@ function design(d: Design): CertificateTemplate {
       date: 'Issue date',
       signatory: 'Signatory',
     },
+    imageSlots: [
+      { key: 'logo', label: 'Organization logo', group: 'organization', elementId: 'art-logo' },
+      {
+        key: 'signature',
+        label: 'Signature image',
+        group: 'signatories',
+        elementId: 'signature-image',
+        helper: 'Use instead of the typed signature.',
+      },
+    ],
     quickFields: [
       { key: 'organization', label: 'Issuer name', group: 'organization', required: true, placeholder: org },
       ...['title', 'subtitle', 'presentation', 'message'].map((elementId) => ({
@@ -361,3 +423,31 @@ export const collection: CertificateTemplate[] = [
     tags: ['minimalist', 'simple', 'red', 'architecture', 'event'],
   }),
 ]
+
+// Only upgrade exact matches. A user-supplied background must never be replaced.
+export function upgradeStudioArtwork(template: CertificateTemplate): CertificateTemplate {
+  const old = template.elements.find((e) => e.id === 'art')
+  if (
+    old?.type !== 'image' ||
+    !old.src ||
+    old.slotKey ||
+    old.x ||
+    old.y ||
+    old.width !== width ||
+    old.height !== height ||
+    old.rotation ||
+    (old.opacity != null && old.opacity !== 1)
+  )
+    return template
+  const original = collection.find(
+    (t) => svgImage(art[t.id.slice('studio-'.length) as keyof typeof art].original) === old.src,
+  )
+  if (!original) return template
+  const images = original.elements.filter((e) => e.type === 'image')
+  if (images.some((i) => i.id !== old.id && template.elements.some((e) => e.id === i.id))) return template
+  return {
+    ...template,
+    imageSlots: original.imageSlots,
+    elements: template.elements.flatMap((e) => (e === old ? images : [e])),
+  }
+}

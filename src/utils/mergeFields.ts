@@ -1,3 +1,4 @@
+import { visibleElements } from './imageLayers'
 import type { CertificateTemplate } from '../types/certificate'
 import type { RecipientValues } from '../types/recipients'
 
@@ -119,7 +120,7 @@ export function resolveMergeFields(text: string, values?: RecipientValues, keepU
 
 export function getTemplateMergeFields(template: CertificateTemplate) {
   const fields = new Set<string>()
-  template.elements.forEach((element) => {
+  visibleElements(template).forEach((element) => {
     if (element.type !== 'text') return
     for (const match of element.text.matchAll(mergePattern)) fields.add(match[1])
   })

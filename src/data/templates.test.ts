@@ -26,7 +26,7 @@ describe('certificate library', () => {
 
   it.each(collection)('$name can be issued from quick setup and a list of names', (template) => {
     const artwork = template.elements.find((e) => e.type === 'image')
-    expect(artwork?.src).toMatch(/^data:image\/svg\+xml;base64,/)
+    expect(artwork?.fallbackSrc).toMatch(/^data:image\/svg\+xml;base64,/)
     const defaults = Object.fromEntries(
       (template.quickFields ?? [])
         .filter((f) => f.source !== 'element')

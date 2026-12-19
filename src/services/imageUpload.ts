@@ -66,7 +66,7 @@ async function resizeImage(blob: Blob, width: number, height: number, mimeType: 
     const canvas = document.createElement('canvas')
     canvas.width = width
     canvas.height = height
-    const context = canvas.getContext('2d', { alpha: mimeType === 'image/png' })
+    const context = canvas.getContext('2d', { alpha: mimeType !== 'image/jpeg' })
     if (!context) throw new Error('This browser cannot prepare the selected image.')
     context.drawImage(bitmap, 0, 0, width, height)
     const outputType = mimeType === 'image/png' ? 'image/png' : 'image/webp'

@@ -98,6 +98,23 @@ async function captureCertificate(element: HTMLElement, signal?: AbortSignal) {
     scale: 2,
     backgroundColor: null,
     useCORS: true,
+    // html2canvas ignores object-fit. Size the cloned image inside its clipped frame.
+    onclone: (_, root) => {
+      for (const image of root.querySelectorAll<HTMLImageElement>('img.image-render')) {
+        const fit = image.style.objectFit
+        if (fit === 'fill' || !image.naturalWidth || !image.naturalHeight) continue
+        const frame = image.parentElement!
+        const scale = (fit === 'cover' ? Math.max : Math.min)(
+          frame.clientWidth / image.naturalWidth, frame.clientHeight / image.naturalHeight,
+        )
+        const width = image.naturalWidth * scale
+        const height = image.naturalHeight * scale
+        Object.assign(image.style, {
+          position: 'absolute', width: width + 'px', height: height + 'px',
+          left: (frame.clientWidth - width) / 2 + 'px', top: (frame.clientHeight - height) / 2 + 'px',
+        })
+      }
+    },
     logging: false,
     imageTimeout: 15_000,
   })

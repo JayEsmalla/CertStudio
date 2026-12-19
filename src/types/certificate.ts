@@ -96,6 +96,9 @@ export type CertificateImageElement = CertificateElementBase & {
   src?: string
   sampleSrc?: string
   fallbackSrc?: string
+  hidden?: boolean
+  backingColor?: string
+  replacesTextId?: string
   assetId?: string
   objectFit: 'contain' | 'cover' | 'fill'
   borderRadius?: number

@@ -108,6 +108,7 @@ export function createUploadedTemplate(fileName: string, page: TemplatePage): Ce
       {
         id: 'template-artwork',
         name: 'Certificate background',
+        slotKey: 'background',
         type: 'image',
         src: page.src,
         x: 0,

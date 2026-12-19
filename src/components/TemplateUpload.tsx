@@ -9,9 +9,9 @@ import {
 } from '../services/uploadTemplate'
 import type { CertificateTemplate } from '../types/certificate'
 
-type Props = { onUse: (template: CertificateTemplate) => void; onClose: () => void }
+type Props = { onUse: (template: CertificateTemplate) => void; onClose: () => void; replace?: boolean }
 
-export default function TemplateUpload({ onUse, onClose }: Props) {
+export default function TemplateUpload({ onUse, onClose, replace }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
@@ -56,7 +56,7 @@ export default function TemplateUpload({ onUse, onClose }: Props) {
     >
       <div aria-busy={busy}>
         <header>
-          <h2 id="upload-title">Upload template</h2>
+          <h2 id="upload-title">{replace ? 'Replace background' : 'Upload template'}</h2>
           <button onClick={onClose} aria-label="Close upload">
             <X size={20} />
           </button>
@@ -104,7 +104,11 @@ export default function TemplateUpload({ onUse, onClose }: Props) {
           </>
         ) : (
           <>
-            <p>Use a certificate with space for the recipient’s name.</p>
+            <p>
+              {replace
+                ? 'The page size and all other layers will stay in place.'
+                : 'Use a certificate with space for the recipient’s name.'}
+            </p>
             <button
               disabled={busy}
               className={'template-dropzone' + (dragging ? ' dragging' : '')}
@@ -149,7 +153,7 @@ export default function TemplateUpload({ onUse, onClose }: Props) {
           )}
           {source && (
             <button className="primary-action" disabled={busy} onClick={usePage}>
-              Place names <ArrowRight size={17} />
+              {replace ? 'Use background' : 'Place names'} <ArrowRight size={17} />
             </button>
           )}
         </footer>

@@ -1,20 +1,24 @@
+import { imageSource, patchImage } from '../utils/imageLayers'
+import { getTemplateMergeFields } from '../utils/mergeFields'
 import { Building2, FileText, PenLine, ImagePlus } from 'lucide-react'
-import { useState } from 'react'
+import { type Dispatch, type SetStateAction, useState, useRef } from 'react'
 import CertificatePreview from './CertificatePreview'
 import { IMAGE_ACCEPT } from '../config/limits'
 import { prepareImageUpload } from '../services/imageUpload'
 import { storeImageAsset } from '../services/projectStorage'
 import type {
-  CertificateImageElement,
   CertificateQuickField,
   CertificateQuickFieldGroup,
   CertificateTemplate,
   CertificateTextElement,
 } from '../types/certificate'
 
+import type { RecipientValues } from '../types/recipients'
+
 type QuickCustomizePanelProps = {
+  recipient?: RecipientValues
   template: CertificateTemplate
-  onChange: (template: CertificateTemplate) => void
+  onChange: Dispatch<SetStateAction<CertificateTemplate>>
 }
 const groupMeta = {
   organization: { title: 'Organization', icon: Building2 },
@@ -30,11 +34,15 @@ function fieldValue(template: CertificateTemplate, field: CertificateQuickField)
   return template.defaults?.[field.key] ?? ''
 }
 
-export default function QuickCustomizePanel({ template, onChange }: QuickCustomizePanelProps) {
+export default function QuickCustomizePanel({ template, onChange, recipient }: QuickCustomizePanelProps) {
+  const panel = useRef<HTMLElement>(null)
   const [imageError, setImageError] = useState('')
+  const fieldsInUse = getTemplateMergeFields(template)
   const quickFields =
-    template.quickFields?.filter(
-      (field) => !field.elementId || template.elements.some((element) => element.id === field.elementId),
+    template.quickFields?.filter((field) =>
+      field.elementId
+        ? template.elements.some((element) => element.id === field.elementId)
+        : fieldsInUse.includes(field.key),
     ) ?? []
   const imageSlots =
     template.imageSlots?.filter((slot) => template.elements.some((element) => element.id === slot.elementId)) ?? []
@@ -55,14 +63,15 @@ export default function QuickCustomizePanel({ template, onChange }: QuickCustomi
   }
 
   const patchImageSlot = (elementId: string, src?: string, assetId?: string) => {
-    onChange({
-      ...template,
-      elements: template.elements.map((element) =>
-        element.id === elementId && element.type === 'image'
-          ? ({ ...element, src, assetId } as CertificateImageElement)
-          : element,
-      ),
-    })
+    if (panel.current)
+      onChange((current) =>
+        patchImage(current, elementId, {
+          src,
+          assetId,
+          hidden: false,
+          ...(src ? {} : { backingColor: undefined }),
+        }),
+      )
   }
 
   const handleImage = async (elementId: string, file?: File) => {
@@ -78,7 +87,7 @@ export default function QuickCustomizePanel({ template, onChange }: QuickCustomi
   }
 
   return (
-    <section className="quick-customize-stage">
+    <section ref={panel} className="quick-customize-stage">
       <div className="quick-customize-layout">
         <aside className="quick-form-card">
           {imageError && (
@@ -138,19 +147,21 @@ export default function QuickCustomizePanel({ template, onChange }: QuickCustomi
                     {slots.map((slot) => {
                       const element = template.elements.find((item) => item.id === slot.elementId)
                       const image = element?.type === 'image' ? element : null
+                      const src = image && imageSource(image)
                       return (
                         <div className="quick-image-slot" key={slot.key}>
                           <div className="quick-image-thumb">
-                            {image?.src ? <img src={image.src} alt={slot.label} /> : <ImagePlus size={18} />}
+                            {src ? <img src={src} alt={slot.label} /> : <ImagePlus size={18} />}
                           </div>
                           <div className="quick-image-info">
                             <strong>{slot.label}</strong>
                             <small>{slot.helper ?? 'PNG, JPEG, or WebP · up to 8 MB'}</small>
                           </div>
                           <label className="quick-upload-action">
-                            {image?.src ? 'Replace' : 'Upload'}
+                            {src ? 'Replace' : 'Upload'}
                             <input
                               className="sr-only"
+                              aria-label={slot.label}
                               type="file"
                               accept={IMAGE_ACCEPT}
                               onChange={(event) => {
@@ -165,7 +176,7 @@ export default function QuickCustomizePanel({ template, onChange }: QuickCustomi
                               type="button"
                               onClick={() => patchImageSlot(slot.elementId)}
                             >
-                              Remove
+                              {image.fallbackSrc ? 'Reset' : 'Remove'}
                             </button>
                           )}
                         </div>
@@ -181,10 +192,10 @@ export default function QuickCustomizePanel({ template, onChange }: QuickCustomi
         <div className="quick-preview-column">
           <div className="quick-preview-heading">
             <strong>Live preview</strong>
-            <span>Names are added in Recipients</span>
+            {!recipient && <span>Names are added in Recipients</span>}
           </div>
           <div className="quick-canvas-wrap">
-            <CertificatePreview template={template} className="quick-certificate-preview" />
+            <CertificatePreview template={template} data={recipient} className="quick-certificate-preview" />
           </div>
         </div>
       </div>

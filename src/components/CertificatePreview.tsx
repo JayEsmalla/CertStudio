@@ -1,3 +1,4 @@
+import { imageSource, visibleElements } from '../utils/imageLayers'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react'
 import type { CertificateElement, CertificateTemplate, CertificateTextElement } from '../types/certificate'
@@ -162,7 +163,7 @@ type CertificatePreviewProps = {
   template: CertificateTemplate
   compact?: boolean
   className?: string
-  interactive?: boolean
+  interactive?: boolean | 'images'
   selectedElementId?: string | null
   onSelectElement?: (id: string | null) => void
   onTransformElement?: (id: string, patch: ElementPatch) => void
@@ -191,7 +192,7 @@ export default function CertificatePreview({
     element: CertificateElement,
     event: ReactPointerEvent<HTMLDivElement>,
   ) => {
-    if (!interactive) return
+    if (!interactive || !event.isPrimary || event.button !== 0) return
     event.stopPropagation()
     onSelectElement?.(element.id)
     if (element.locked || !onTransformElement) return
@@ -293,7 +294,14 @@ export default function CertificatePreview({
       onPointerUp={stopDrag}
       onPointerCancel={stopDrag}
     >
-      {template.elements.map((element) => {
+      {visibleElements(template).map((element) => {
+        const editable =
+          interactive === 'images' ? element.type === 'image' && !!imageSource(element) : interactive
+        const image =
+          element.type === 'image'
+            ? imageSource(element, compact && !template.id.startsWith('custom-'))
+            : undefined
+        if (element.type === 'image' && !image && (element.replacesTextId || interactive !== true)) return null
         const selected = selectedElementId === element.id
         const elementStyle = baseStyle(element, template)
 
@@ -301,18 +309,16 @@ export default function CertificatePreview({
           <div
             key={element.id}
             className={`canvas-element ${selected ? 'selected' : ''} ${element.locked ? 'locked' : ''}`.trim()}
-            style={elementStyle}
+            style={{ ...elementStyle, pointerEvents: interactive && !editable ? 'none' : undefined }}
             data-element-id={element.id}
-            role={interactive ? 'button' : undefined}
-            tabIndex={interactive ? 0 : undefined}
-            aria-pressed={interactive ? selected : undefined}
+            role={editable ? 'button' : undefined}
+            tabIndex={editable ? 0 : undefined}
+            aria-pressed={editable ? selected : undefined}
             aria-label={
-              interactive
-                ? `${element.name}, ${element.type} element${element.locked ? ', locked' : ''}`
-                : undefined
+              editable ? `${element.name}, ${element.type} element${element.locked ? ', locked' : ''}` : undefined
             }
             onFocus={() => {
-              if (interactive) onSelectElement?.(element.id)
+              if (editable) onSelectElement?.(element.id)
             }}
             onKeyDown={(event) => handleElementKeyDown(element, event)}
             onPointerDown={(event) => startDrag('move', element, event)}
@@ -338,35 +344,37 @@ export default function CertificatePreview({
             )}
 
             {element.type === 'image' &&
-              (() => {
-                const imageSource = element.src ?? element.fallbackSrc ?? (compact ? element.sampleSrc : undefined)
-                return imageSource ? (
+              (image ? (
+                <div
+                  className="image-frame"
+                  style={{ backgroundColor: element.backingColor, borderRadius: units(element.borderRadius) }}
+                >
                   <img
                     className="image-render"
-                    src={imageSource}
+                    src={image}
                     alt={compact && !element.src ? `${element.name} sample` : element.name}
                     draggable={false}
-                    style={{ objectFit: element.objectFit, borderRadius: units(element.borderRadius) }}
+                    style={{ objectFit: element.objectFit }}
                   />
-                ) : interactive || compact || data === undefined ? (
-                  <div className="image-slot-placeholder" style={{ borderRadius: units(element.borderRadius) }}>
-                    <span>{element.placeholderLabel ?? element.name}</span>
-                  </div>
-                ) : null
-              })()}
+                </div>
+              ) : (
+                <div className="image-slot-placeholder" style={{ borderRadius: units(element.borderRadius) }}>
+                  <span>{element.placeholderLabel ?? element.name}</span>
+                </div>
+              ))}
 
             {element.type === 'text' && (
               <CertificateTextRender element={element} template={template} mergeValues={mergeValues} />
             )}
 
-            {interactive && selected && !element.locked && (
+            {editable && selected && !element.locked && (
               <div
                 className="resize-handle"
                 aria-hidden="true"
                 onPointerDown={(event) => startDrag('resize', element, event)}
               />
             )}
-            {interactive && selected && element.locked && <span className="locked-chip">Locked</span>}
+            {editable && selected && element.locked && <span className="locked-chip">Locked</span>}
           </div>
         )
       })}

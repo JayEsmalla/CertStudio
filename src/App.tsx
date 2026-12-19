@@ -1,4 +1,18 @@
-import { ArrowRight, Check, Download, LayoutGrid, PencilRuler, Plus, Save, Settings2, Users } from 'lucide-react'
+import { upgradeStudioArtwork } from './data/collection'
+import {
+  ArrowRight,
+  Check,
+  Download,
+  Images,
+  LayoutGrid,
+  PencilRuler,
+  PenTool,
+  Plus,
+  Save,
+  Settings2,
+  SlidersHorizontal,
+  Users,
+} from 'lucide-react'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import StorageManager from './components/StorageManager'
 import TemplateGallery, { favoritesKey } from './components/TemplateGallery'
@@ -18,6 +32,7 @@ import { emptyRecipientDataset } from './types/recipients'
 import type { CertificateTemplate } from './types/certificate'
 import type { RecipientDataset } from './types/recipients'
 
+const ImagesPanel = lazy(() => import('./components/ImagesPanel'))
 const NamePlacementPanel = lazy(() => import('./components/NamePlacementPanel'))
 const CertificateEditor = lazy(() => import('./components/CertificateEditor'))
 const GeneratePanel = lazy(() => import('./components/GeneratePanel'))
@@ -43,7 +58,7 @@ const cloneTemplate = (template: CertificateTemplate): CertificateTemplate => st
 
 export default function App() {
   const [activeStep, setActiveStep] = useState<WorkflowStep>('templates')
-  const [editorMode, setEditorMode] = useState<'quick' | 'advanced'>('quick')
+  const [editorMode, setEditorMode] = useState<'quick' | 'images' | 'advanced'>('quick')
   const [selectedTemplate, setSelectedTemplate] = useState<CertificateTemplate>(() =>
     cloneTemplate(defaultTemplate),
   )
@@ -73,10 +88,10 @@ export default function App() {
     void Promise.all([loadProject(), loadCustomTemplates()])
       .then(([project, templates]) => {
         if (cancelled) return
-        setCustomTemplates(templates)
+        setCustomTemplates(templates.map(upgradeStudioArtwork))
         if (project) {
           setActiveStep(project.activeStep)
-          setSelectedTemplate(project.template)
+          setSelectedTemplate(upgradeStudioArtwork(project.template))
           setRecipients(project.recipients)
         }
         setSaveState('saved')
@@ -160,7 +175,7 @@ export default function App() {
   const restoreProject = (project: ProjectBackup['project']) => {
     setActiveStep(project.activeStep)
     setEditorMode('quick')
-    setSelectedTemplate(cloneTemplate(project.template))
+    setSelectedTemplate(upgradeStudioArtwork(cloneTemplate(project.template)))
     setRecipients(structuredClone(project.recipients))
     setExternalUpdate(false)
     setAutosaveEnabled(true)
@@ -228,8 +243,10 @@ export default function App() {
       </div>
     )
 
+  const previewRecipient = recipients.rows.find((row) => row.enabled)?.values
   const placementField = uploadedNameField(selectedTemplate)
   const hasQuickMode = Boolean(placementField || selectedTemplate.quickFields?.length)
+  const mode = !hasQuickMode && editorMode === 'quick' ? 'advanced' : editorMode
   const saveLabel = saveState === 'saving' ? 'Saving…' : saveState === 'error' ? 'Storage issue' : 'Saved locally'
   return (
     <div className="app-shell">
@@ -298,16 +315,28 @@ export default function App() {
         {activeStep === 'editor' && (
           <div className="stage-header">
             <h2>{selectedTemplate.name || 'Untitled'}</h2>
+            <div className="editor-modes" role="group" aria-label="Editor mode">
+              {hasQuickMode && (
+                <button aria-pressed={mode === 'quick'} onClick={() => setEditorMode('quick')}>
+                  <SlidersHorizontal size={16} />
+                  {placementField ? 'Position names' : 'Quick setup'}
+                </button>
+              )}
+              <button aria-pressed={mode === 'images'} onClick={() => setEditorMode('images')}>
+                <Images size={16} />
+                Logos &amp; images
+              </button>
+              <button aria-pressed={mode === 'advanced'} onClick={() => setEditorMode('advanced')}>
+                <PenTool size={16} />
+                Advanced editor
+              </button>
+            </div>
             <div className="stage-actions">
               <button onClick={() => void saveDesignToLibrary()}>
                 <Save size={16} />
                 Save template
               </button>
-              {hasQuickMode && (
-                <button onClick={() => setEditorMode(editorMode === 'quick' ? 'advanced' : 'quick')}>
-                  {editorMode === 'quick' ? 'Advanced editor' : placementField ? 'Position names' : 'Quick setup'}
-                </button>
-              )}
+
               <button className="primary-action" onClick={() => setActiveStep('recipients')}>
                 Recipients <ArrowRight size={17} />
               </button>
@@ -343,9 +372,16 @@ export default function App() {
           !placementField &&
           editorMode === 'quick' &&
           selectedTemplate.quickFields?.length ? (
-            <QuickCustomizePanel template={selectedTemplate} onChange={setSelectedTemplate} />
+            <QuickCustomizePanel
+              recipient={previewRecipient}
+              template={selectedTemplate}
+              onChange={setSelectedTemplate}
+            />
           ) : null}
-          {activeStep === 'editor' && (editorMode === 'advanced' || !hasQuickMode) && (
+          {activeStep === 'editor' && mode === 'images' && (
+            <ImagesPanel template={selectedTemplate} onChange={setSelectedTemplate} recipient={previewRecipient} />
+          )}
+          {activeStep === 'editor' && mode === 'advanced' && (
             <CertificateEditor template={selectedTemplate} onChange={setSelectedTemplate} />
           )}
           {activeStep === 'recipients' && (

@@ -119,7 +119,11 @@ export default function CertificateEditor({ template, onChange }: CertificateEdi
     }
 
     if (replaceId) {
-      patchElement(replaceId, { src: stored.src, assetId: stored.assetId } as Partial<CertificateImageElement>)
+      patchElement(replaceId, {
+        src: stored.src,
+        assetId: stored.assetId,
+        hidden: false,
+      } as Partial<CertificateImageElement>)
       return
     }
 
@@ -168,6 +172,7 @@ export default function CertificateEditor({ template, onChange }: CertificateEdi
       x: Math.min(selectedElement.x + 18, template.width - selectedElement.width),
       y: Math.min(selectedElement.y + 18, template.height - selectedElement.height),
       locked: false,
+      ...(selectedElement.type === 'image' ? { slotKey: undefined, replacesTextId: undefined } : {}),
     } as CertificateElement
     onChange({ ...template, elements: [...template.elements, duplicate] })
     setSelectedElementId(id)
@@ -697,6 +702,9 @@ export default function CertificateEditor({ template, onChange }: CertificateEdi
                 <div className="property-section-heading">
                   <span>Image</span>
                 </div>
+                {selectedElement.hidden && (
+                  <button onClick={() => patchElement(selectedElement.id, { hidden: false })}>Show image</button>
+                )}
                 <div className="image-property-preview">
                   {selectedElement.src || selectedElement.fallbackSrc ? (
                     <img src={selectedElement.src ?? selectedElement.fallbackSrc} alt={selectedElement.name} />

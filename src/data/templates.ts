@@ -117,7 +117,7 @@ function mark(id: string, label: string) {
 
 function ornament(kind:keyof typeof ornaments,x:number,y:number,size:number):CertificateImageElement{
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220" viewBox="-110 -110 220 220">${ornaments[kind]}</svg>`
-  return {type:'image',name:'Decorative '+kind, id:kind, src:'data:image/svg+xml;base64,'+btoa(svg),x:x-size/2,y:y-size/2,width:size,height:size,objectFit:'contain',locked:true}
+  return {type:'image',name:'Decorative '+kind, id:kind, fallbackSrc:'data:image/svg+xml;base64,'+btoa(svg),x:x-size/2,y:y-size/2,width:size,height:size,objectFit:'contain',locked:true}
 }
 
 function imageSlot(

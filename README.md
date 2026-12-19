@@ -7,7 +7,7 @@ The original single-certificate HTML prototype has been rebuilt with **React + T
 ## Workflow
 
 1. **Templates** — browse 21 designs by style or occasion. Select a preview to enlarge it, or choose the name to open it directly. Hearts save favorites in this browser. Custom designs appear under **More → My templates**.
-2. **Editor** — fill in shared details in Quick setup. Use the advanced editor for typography, colors, images, and layout. The new illustrated designs keep the artwork together on a locked, replaceable image layer.
+2. **Editor** — fill in shared details in Quick setup. Use **Logos & images** to customize artwork or **Advanced editor** to edit text, typography, shapes, colors, and layout.
 3. **Recipients** — add names manually or import a file. Edit columns to match certificate fields, deselect unwanted rows, and preview each result.
 4. **Export** — export a selected recipient PDF, one combined multi-page PDF, or a ZIP containing individual PDFs.
 
@@ -19,6 +19,14 @@ Choose **Templates → Upload template**. Select a PNG, JPEG, or WebP image up t
 2. Open **Recipients** to add a CSV or paste names. Existing recipients stay in the project when you change templates.
 3. Select **Position names** to check different people in the preview. The same placement and styling apply to all enabled recipients. Long names shrink to fit by default.
 4. Choose **Export** to download the certificates. Use **Save template** to reuse your design under **More → My templates**.
+
+## Customize logos and artwork
+
+Select **Editor → Logos & images**. Select an image on the certificate or in the layer list to replace, move, resize, lock, or remove it. Use **Fit** to show the entire image, **Crop** to fill the frame, or **Stretch** to match the frame exactly. The reset arrow restores built-in artwork. These edits apply to every recipient.
+
+- Each built-in design has a logo and a signature slot. When a signature image substitutes for the typed signature, removing it brings the typed name back.
+- Uploaded PNG, JPEG, WebP, and PDF backgrounds are flat. Use **Add logo** to place a new logo over an existing one. Enable **Solid backing** and choose a matching color to cover the original. **Replace background** preserves the current page size and the other layers.
+- Use **Save template** to reuse the edited layers with another recipient list.
 
 ## Recipient imports
 
