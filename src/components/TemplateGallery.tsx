@@ -3,6 +3,8 @@ import {
   ArrowRight,
   BriefcaseBusiness,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Flower2,
   GraduationCap,
   Heart,
@@ -33,6 +35,7 @@ const filters = [
   { label: 'Elegant', icon: Flower2 },
   { label: 'Academic', icon: GraduationCap },
 ]
+const pageSize = 6
 const all = filters[0].label
 const mats: Record<string, string> = {
   Professional: '#f1ede7',
@@ -113,8 +116,18 @@ export default function TemplateGallery({
   onDeleteTemplate,
 }: TemplateGalleryProps) {
   const [uploading, setUploading] = useState(false)
-  const [query, setQuery] = useState('')
-  const [category, setCategory] = useState(all)
+  const [query, updateQuery] = useState('')
+  const [category, updateCategory] = useState(all)
+  const [page, setPage] = useState(0)
+  const gallery = useRef<HTMLDivElement>(null)
+  function setQuery(value: string) {
+    updateQuery(value)
+    setPage(0)
+  }
+  function setCategory(value: string) {
+    updateCategory(value)
+    setPage(0)
+  }
   const [favorites, setFavorites] = useState(readFavorites)
   const [preview, setPreview] = useState<CertificateTemplate | null>(null)
   const others = Array.from(new Set(templates.map((t) => t.category)))
@@ -137,6 +150,15 @@ export default function TemplateGallery({
     )
   })
 
+  const pages = Math.ceil(visible.length / pageSize)
+  const current = Math.max(0, Math.min(page, pages - 1))
+  const start = current * pageSize
+  const pageStart = Math.max(0, Math.min(current - 2, pages - 5))
+  function goToPage(index: number) {
+    setPage(index)
+    gallery.current?.focus({ preventScroll: true })
+    gallery.current?.scrollIntoView({ block: 'start' })
+  }
   function toggleFavorite(id: string) {
     const updated = favorites.includes(id) ? favorites.filter((item) => item !== id) : [...favorites, id]
     setFavorites(updated)
@@ -203,10 +225,10 @@ export default function TemplateGallery({
         </button>
       </div>
       <span className="sr-only" role="status">
-        {visible.length} templates
+        {visible.length} templates{pages > 1 && `, page ${current + 1} of ${pages}`}
       </span>
-      <div className="template-gallery">
-        {visible.map((template) => {
+      <div className="template-gallery" ref={gallery} role="group" aria-label="Template results" tabIndex={-1}>
+        {visible.slice(start, start + pageSize).map((template) => {
           const custom = customTemplateIds.includes(template.id)
           const saved = favorites.includes(template.id)
           return (
@@ -251,6 +273,31 @@ export default function TemplateGallery({
           )
         })}
       </div>
+      {pages > 1 && (
+        <nav className="template-pages" aria-label="Template pages">
+          <span>
+            {start + 1}–{Math.min(start + pageSize, visible.length)} of {visible.length} templates
+          </span>
+          <div>
+            <button aria-label="Previous page" disabled={current === 0} onClick={() => goToPage(current - 1)}>
+              <ChevronLeft size={17} />
+            </button>
+            {Array.from({ length: Math.min(5, pages) }, (_, i) => pageStart + i).map((index) => (
+              <button
+                key={index}
+                aria-label={'Page ' + (index + 1)}
+                aria-current={index === current ? 'page' : undefined}
+                onClick={() => goToPage(index)}
+              >
+                {index + 1}
+              </button>
+            ))}
+            <button aria-label="Next page" disabled={current === pages - 1} onClick={() => goToPage(current + 1)}>
+              <ChevronRight size={17} />
+            </button>
+          </div>
+        </nav>
+      )}
       {!visible.length && (
         <div className="empty-state">
           <h2>{category === 'Favorites' && !query ? 'No favorites yet' : 'No matching templates'}</h2>

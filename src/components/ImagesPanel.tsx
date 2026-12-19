@@ -1,3 +1,4 @@
+import CanvasViewport from './CanvasViewport'
 import { useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import {
   ImagePlus,
@@ -124,15 +125,17 @@ export default function ImagesPanel({ template, onChange, recipient }: Props) {
           />
         </div>
         <div className="quick-canvas-wrap placement-workspace">
-          <CertificatePreview
-            className="images-canvas"
-            template={template}
-            data={recipient}
-            interactive="images"
-            selectedElementId={selected?.id}
-            onSelectElement={(id) => select(id ?? undefined)}
-            onTransformElement={(id, changes) => onChange((current) => patchImage(current, id, changes))}
-          />
+          <CanvasViewport template={template}>
+            <CertificatePreview
+              className="images-canvas"
+              template={template}
+              data={recipient}
+              interactive="images"
+              selectedElementId={selected?.id}
+              onSelectElement={(id) => select(id ?? undefined)}
+              onTransformElement={(id, changes) => onChange((current) => patchImage(current, id, changes))}
+            />
+          </CanvasViewport>
           <p className="image-hint">Drag an image to move it. Drag its corner to resize.</p>
         </div>
       </div>

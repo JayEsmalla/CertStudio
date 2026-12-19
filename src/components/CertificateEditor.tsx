@@ -1,3 +1,4 @@
+import CanvasViewport from './CanvasViewport'
 import {
   Type,
   Square,
@@ -28,18 +29,20 @@ import type {
 } from '../types/certificate'
 
 type CertificateEditorProps = {
+  columns: string[]
   template: CertificateTemplate
   onChange: (template: CertificateTemplate) => void
 }
 
-const mergeFields = ['name', 'organization', 'event', 'award', 'role', 'date', 'signatory']
+const commonFields = ['name', 'organization', 'event', 'award', 'role', 'date', 'signatory']
 
 const numericValue = (value: string, fallback = 0) => {
   const parsed = Number(value)
   return Number.isFinite(parsed) ? parsed : fallback
 }
 
-export default function CertificateEditor({ template, onChange }: CertificateEditorProps) {
+export default function CertificateEditor({ template, onChange, columns }: CertificateEditorProps) {
+  const mergeFields = [...new Set([...columns, ...commonFields])]
   const [selectedElementId, setSelectedElementId] = useState<string | null>(null)
   const [imageError, setImageError] = useState('')
   const imageInputRef = useRef<HTMLInputElement>(null)
@@ -301,15 +304,17 @@ export default function CertificateEditor({ template, onChange }: CertificateEdi
               ? 'Drag or use arrow keys to move · Alt + arrows resize'
               : 'Select an element to edit it'}
           </div>
-          <CertificatePreview
-            template={template}
-            className="editor-certificate"
-            interactive
-            selectedElementId={selectedElementId}
-            onSelectElement={setSelectedElementId}
-            onTransformElement={patchElement}
-            ariaDescribedBy="editor-keyboard-help"
-          />
+          <CanvasViewport template={template}>
+            <CertificatePreview
+              template={template}
+              className="editor-certificate"
+              interactive
+              selectedElementId={selectedElementId}
+              onSelectElement={setSelectedElementId}
+              onTransformElement={patchElement}
+              ariaDescribedBy="editor-keyboard-help"
+            />
+          </CanvasViewport>
         </div>
       </div>
 

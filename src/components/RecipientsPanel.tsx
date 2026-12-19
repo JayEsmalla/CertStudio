@@ -2,7 +2,6 @@ import { ArrowRight, Move, Plus } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import CertificatePreview from './CertificatePreview'
 import RecipientImport from './RecipientImport'
-import { uploadedNameField } from '../services/uploadTemplate'
 import { IMPORT_LIMITS } from '../config/limits'
 import { analyzeRecipientIntegrity } from '../services/recipientValidation'
 import { getMergeFieldLabel } from '../utils/mergeFields'
@@ -14,6 +13,7 @@ type RecipientsPanelProps = {
   dataset: RecipientDataset
   onChange: (dataset: RecipientDataset) => void
   onEditor: () => void
+  onFields: () => void
   onContinue: () => void
 }
 
@@ -31,6 +31,7 @@ export default function RecipientsPanel({
   dataset,
   onChange,
   onEditor,
+  onFields,
   onContinue,
 }: RecipientsPanelProps) {
   const newRowRef = useRef<HTMLInputElement>(null)
@@ -330,10 +331,10 @@ export default function RecipientsPanel({
             compact={!previewRow}
             className="recipient-certificate-preview"
           />
-          {uploadedNameField(template) && (
-            <button className="reposition" onClick={onEditor}>
+          {dataset.fields.length > 0 && (
+            <button className="reposition" onClick={onFields}>
               <Move size={16} />
-              Position names
+              Position CSV fields
             </button>
           )}
           {previewRow && (

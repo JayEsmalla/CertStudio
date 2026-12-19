@@ -1,3 +1,4 @@
+import CanvasViewport from './CanvasViewport'
 import { imageSource, patchImage } from '../utils/imageLayers'
 import { getTemplateMergeFields } from '../utils/mergeFields'
 import { Building2, FileText, PenLine, ImagePlus } from 'lucide-react'
@@ -195,7 +196,9 @@ export default function QuickCustomizePanel({ template, onChange, recipient }: Q
             {!recipient && <span>Names are added in Recipients</span>}
           </div>
           <div className="quick-canvas-wrap">
-            <CertificatePreview template={template} data={recipient} className="quick-certificate-preview" />
+            <CanvasViewport template={template}>
+              <CertificatePreview template={template} data={recipient} className="quick-certificate-preview" />
+            </CanvasViewport>
           </div>
         </div>
       </div>

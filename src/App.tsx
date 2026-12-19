@@ -1,3 +1,6 @@
+import { EditorControls } from './components/CanvasViewport'
+import { useDesignHistory } from './components/useDesignHistory'
+import { SnapEnabled } from './components/AlignmentGuides'
 import { useConfirmation } from './components/Confirmation'
 import { upgradeStudioArtwork } from './data/collection'
 import {
@@ -6,6 +9,8 @@ import {
   Download,
   Images,
   LayoutGrid,
+  Move,
+  Magnet,
   PencilRuler,
   PenTool,
   Plus,
@@ -60,10 +65,9 @@ const cloneTemplate = (template: CertificateTemplate): CertificateTemplate => st
 export default function App() {
   const confirmAction = useConfirmation()
   const [activeStep, setActiveStep] = useState<WorkflowStep>('templates')
-  const [editorMode, setEditorMode] = useState<'quick' | 'images' | 'advanced'>('quick')
-  const [selectedTemplate, setSelectedTemplate] = useState<CertificateTemplate>(() =>
-    cloneTemplate(defaultTemplate),
-  )
+  const [snap, setSnap] = useState(true)
+  const [editorMode, setEditorMode] = useState<'quick' | 'fields' | 'images' | 'advanced'>('quick')
+  const [zoom, setZoom] = useState(100)
   const [recipients, setRecipients] = useState<RecipientDataset>(emptyRecipientDataset)
   const [customTemplates, setCustomTemplates] = useState<CertificateTemplate[]>([])
   const [hydrated, setHydrated] = useState(false)
@@ -71,6 +75,16 @@ export default function App() {
   const [templateNotice, setTemplateNotice] = useState('')
   const [galleryKey, setGalleryKey] = useState(0)
   const [storageOpen, setStorageOpen] = useState(false)
+  const {
+    template: selectedTemplate,
+    edit,
+    dispatch,
+    controls,
+  } = useDesignHistory(defaultTemplate, activeStep === 'editor' && !storageOpen)
+  function replaceDesign(template: CertificateTemplate) {
+    dispatch({ type: 'reset', template })
+    setZoom(100)
+  }
   const [autosaveEnabled, setAutosaveEnabled] = useState(true)
   const [externalUpdate, setExternalUpdate] = useState(false)
   const tabId = useRef(
@@ -93,7 +107,7 @@ export default function App() {
         setCustomTemplates(templates.map(upgradeStudioArtwork))
         if (project) {
           setActiveStep(project.activeStep)
-          setSelectedTemplate(upgradeStudioArtwork(project.template))
+          replaceDesign(upgradeStudioArtwork(project.template))
           setRecipients(project.recipients)
         }
         setSaveState('saved')
@@ -173,7 +187,7 @@ export default function App() {
       ))
     )
       return
-    setSelectedTemplate(cloneTemplate(template))
+    replaceDesign(cloneTemplate(template))
     setEditorMode('quick')
     setActiveStep('editor')
   }
@@ -181,14 +195,14 @@ export default function App() {
   const restoreProject = (project: ProjectBackup['project']) => {
     setActiveStep(project.activeStep)
     setEditorMode('quick')
-    setSelectedTemplate(upgradeStudioArtwork(cloneTemplate(project.template)))
+    replaceDesign(upgradeStudioArtwork(cloneTemplate(project.template)))
     setRecipients(structuredClone(project.recipients))
     setExternalUpdate(false)
     setAutosaveEnabled(true)
   }
 
   const resetInMemoryProject = () => {
-    setSelectedTemplate(cloneTemplate(defaultTemplate))
+    replaceDesign(cloneTemplate(defaultTemplate))
     setRecipients(structuredClone(emptyRecipientDataset))
     setEditorMode('quick')
     setActiveStep('templates')
@@ -225,7 +239,7 @@ export default function App() {
           a.name.localeCompare(b.name),
         ),
       )
-      setSelectedTemplate(template)
+      dispatch({ type: 'saved', previousId: selectedTemplate.id, id: template.id })
       setTemplateNotice(isExistingCustom ? 'Template updated.' : 'Template saved to your library.')
       window.setTimeout(() => setTemplateNotice(''), 2500)
     } catch {
@@ -260,8 +274,8 @@ export default function App() {
 
   const previewRecipient = recipients.rows.find((row) => row.enabled)?.values
   const placementField = uploadedNameField(selectedTemplate)
-  const hasQuickMode = Boolean(placementField || selectedTemplate.quickFields?.length)
-  const mode = !hasQuickMode && editorMode === 'quick' ? 'advanced' : editorMode
+  const hasQuickMode = Boolean(selectedTemplate.quickFields?.length)
+  const mode = !hasQuickMode && editorMode === 'quick' ? (placementField ? 'fields' : 'advanced') : editorMode
   const saveLabel = saveState === 'saving' ? 'Saving…' : saveState === 'error' ? 'Storage issue' : 'Saved locally'
   return (
     <div className="app-shell">
@@ -334,9 +348,13 @@ export default function App() {
               {hasQuickMode && (
                 <button aria-pressed={mode === 'quick'} onClick={() => setEditorMode('quick')}>
                   <SlidersHorizontal size={16} />
-                  {placementField ? 'Position names' : 'Quick setup'}
+                  Quick setup
                 </button>
               )}
+              <button aria-pressed={mode === 'fields'} onClick={() => setEditorMode('fields')}>
+                <Move size={16} />
+                CSV fields
+              </button>
               <button aria-pressed={mode === 'images'} onClick={() => setEditorMode('images')}>
                 <Images size={16} />
                 Logos &amp; images
@@ -347,6 +365,17 @@ export default function App() {
               </button>
             </div>
             <div className="stage-actions">
+              {mode !== 'quick' && (
+                <button
+                  className="snap-toggle"
+                  aria-pressed={snap}
+                  title="Snap to page and layers. Hold Alt while dragging to bypass."
+                  onClick={() => setSnap(!snap)}
+                >
+                  <Magnet size={16} />
+                  Snap
+                </button>
+              )}
               <button onClick={() => void saveDesignToLibrary()}>
                 <Save size={16} />
                 Save template
@@ -358,67 +387,67 @@ export default function App() {
             </div>
           </div>
         )}
-        <Suspense
-          fallback={
-            <div className="workflow-loading" role="status">
-              Loading workspace…
-            </div>
-          }
-        >
-          {activeStep === 'templates' && (
-            <TemplateGallery
-              key={galleryKey}
-              templates={availableTemplates}
-              customTemplateIds={customTemplateIds}
-              onUseTemplate={useTemplate}
-              onDeleteTemplate={(template) => void removeCustomTemplate(template)}
-            />
-          )}
-          {activeStep === 'editor' && editorMode === 'quick' && placementField && (
-            <NamePlacementPanel
-              template={selectedTemplate}
-              field={placementField}
-              dataset={recipients}
-              onChange={setSelectedTemplate}
-              onRecipients={() => setActiveStep('recipients')}
-            />
-          )}
-          {activeStep === 'editor' &&
-          !placementField &&
-          editorMode === 'quick' &&
-          selectedTemplate.quickFields?.length ? (
-            <QuickCustomizePanel
-              recipient={previewRecipient}
-              template={selectedTemplate}
-              onChange={setSelectedTemplate}
-            />
-          ) : null}
-          {activeStep === 'editor' && mode === 'images' && (
-            <ImagesPanel template={selectedTemplate} onChange={setSelectedTemplate} recipient={previewRecipient} />
-          )}
-          {activeStep === 'editor' && mode === 'advanced' && (
-            <CertificateEditor template={selectedTemplate} onChange={setSelectedTemplate} />
-          )}
-          {activeStep === 'recipients' && (
-            <RecipientsPanel
-              template={selectedTemplate}
-              dataset={recipients}
-              onChange={setRecipients}
-              onEditor={() => {
-                setEditorMode('quick')
-                setActiveStep('editor')
-              }}
-              onContinue={() => setActiveStep('generate')}
-            />
-          )}
-          {activeStep === 'generate' && (
-            <GeneratePanel
-              template={selectedTemplate}
-              dataset={recipients}
-              onBack={() => setActiveStep('recipients')}
-            />
-          )}
-        </Suspense>
+        <EditorControls.Provider value={{ ...controls, zoom, setZoom }}>
+          <SnapEnabled.Provider value={snap}>
+            <Suspense
+              fallback={
+                <div className="workflow-loading" role="status">
+                  Loading workspace…
+                </div>
+              }
+            >
+              {activeStep === 'templates' && (
+                <TemplateGallery
+                  key={galleryKey}
+                  templates={availableTemplates}
+                  customTemplateIds={customTemplateIds}
+                  onUseTemplate={useTemplate}
+                  onDeleteTemplate={(template) => void removeCustomTemplate(template)}
+                />
+              )}
+              {activeStep === 'editor' && mode === 'fields' && (
+                <NamePlacementPanel
+                  template={selectedTemplate}
+                  dataset={recipients}
+                  onChange={edit}
+                  onRecipients={() => setActiveStep('recipients')}
+                />
+              )}
+              {activeStep === 'editor' && editorMode === 'quick' && selectedTemplate.quickFields?.length ? (
+                <QuickCustomizePanel recipient={previewRecipient} template={selectedTemplate} onChange={edit} />
+              ) : null}
+              {activeStep === 'editor' && mode === 'images' && (
+                <ImagesPanel template={selectedTemplate} onChange={edit} recipient={previewRecipient} />
+              )}
+              {activeStep === 'editor' && mode === 'advanced' && (
+                <CertificateEditor template={selectedTemplate} onChange={edit} columns={recipients.fields} />
+              )}
+              {activeStep === 'recipients' && (
+                <RecipientsPanel
+                  template={selectedTemplate}
+                  dataset={recipients}
+                  onChange={setRecipients}
+                  onFields={() => {
+                    setEditorMode('fields')
+                    setActiveStep('editor')
+                  }}
+                  onEditor={() => {
+                    setEditorMode('quick')
+                    setActiveStep('editor')
+                  }}
+                  onContinue={() => setActiveStep('generate')}
+                />
+              )}
+              {activeStep === 'generate' && (
+                <GeneratePanel
+                  template={selectedTemplate}
+                  dataset={recipients}
+                  onBack={() => setActiveStep('recipients')}
+                />
+              )}
+            </Suspense>
+          </SnapEnabled.Provider>
+        </EditorControls.Provider>
       </main>
 
       <StorageManager

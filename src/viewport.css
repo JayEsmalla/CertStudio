@@ -1,0 +1,116 @@
+.canvas-view {
+  --view-height: 61vh;
+  width: 100%;
+  min-width: 0;
+}
+.view-tools {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 16px;
+  padding: 4px;
+  gap: 2px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+.view-tools button {
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  width: 34px;
+  height: 32px;
+  color: #424961;
+}
+.view-tools button svg {
+  width: 17px;
+  height: 17px;
+}
+.view-tools button[aria-pressed='true'] {
+  color: var(--brand);
+  background: var(--pale);
+}
+.view-tools output {
+  font-weight: 600;
+  font-size: 13px;
+  text-align: center;
+  min-width: 48px;
+  font-variant-numeric: tabular-nums;
+}
+.view-divider {
+  height: 18px;
+  width: 1px;
+  background: var(--line);
+  margin: 0 4px;
+}
+.canvas-window {
+  display: flex;
+  width: 100%;
+  max-width: calc(var(--view-height) * var(--sheet-ratio));
+  aspect-ratio: var(--sheet-ratio);
+  margin: auto;
+  position: relative;
+}
+.canvas-window.magnified {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #aaa8c5 #eef0f7;
+}
+.canvas-sheet {
+  flex: 0 0 var(--sheet-scale);
+  margin: auto;
+  min-width: 0;
+}
+.canvas-sheet > .template-canvas,
+.canvas-sheet > .placement-canvas {
+  max-width: none !important;
+  width: 100%;
+}
+.canvas-window.panning {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.canvas-window.panning:active {
+  cursor: grabbing;
+}
+.canvas-window.panning .canvas-sheet,
+.canvas-window.panning .canvas-sheet * {
+  pointer-events: none !important;
+}
+.canvas-stage .canvas-hint {
+  margin-bottom: 12px;
+}
+.quick-canvas-wrap:has(.canvas-view) {
+  padding-top: 16px;
+}
+@media (max-width: 760px) {
+  .placement-layout .canvas-view {
+    --view-height: 31svh;
+  }
+  .view-tools {
+    margin-bottom: 10px;
+  }
+  .view-tools button {
+    width: 32px;
+  }
+  .view-divider {
+    margin-inline: 2px;
+  }
+  .quick-canvas-wrap:has(.canvas-view) {
+    padding-top: 10px;
+  }
+}
+@media (max-width: 380px) {
+  .view-tools button {
+    width: 28px;
+  }
+  .view-tools output {
+    min-width: 39px;
+    font-size: 12px;
+  }
+}

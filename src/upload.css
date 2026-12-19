@@ -324,3 +324,81 @@
     max-width: 100%;
   }
 }
+.placement-canvas .other-field,
+.placement-canvas .other-field:hover:not(:disabled) {
+  position: absolute;
+  cursor: grab;
+  background: transparent;
+  padding: 0;
+  border: 1px dashed #655ad255;
+  border-radius: 3px;
+  z-index: 1;
+}
+.placement-canvas .other-field:hover:not(:disabled) {
+  background: #7764ff10;
+  border-color: var(--brand);
+}
+.field-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 140px;
+  overflow: auto;
+  margin-bottom: 12px;
+}
+.field-chips button,
+.remove-field {
+  font-size: 13px;
+  padding: 7px 10px;
+  overflow-wrap: anywhere;
+}
+.field-chips button[aria-pressed='true'] {
+  color: var(--brand);
+  background: var(--pale);
+  border-color: #c1baff;
+}
+.field-picker label {
+  display: flex;
+  align-items: center;
+  position: relative;
+}
+.field-picker label svg {
+  position: absolute;
+  left: 11px;
+  pointer-events: none;
+  color: var(--brand);
+}
+.field-picker select {
+  padding-left: 35px;
+  font-weight: 600;
+  color: var(--brand);
+}
+.field-picker button {
+  width: 100%;
+  font-size: 13px;
+}
+.remove-field {
+  margin-left: auto;
+}
+.placement-layout strong {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+@media (max-width: 760px) {
+  .editor-modes {
+    flex-wrap: wrap;
+  }
+  .editor-modes button {
+    flex-basis: 40%;
+  }
+  .placement-layout[aria-label='Field placement'] .quick-preview-column {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+  }
+}
+@media (max-height: 600px) {
+  .placement-layout[aria-label='Field placement'] .quick-preview-column {
+    position: static;
+  }
+}

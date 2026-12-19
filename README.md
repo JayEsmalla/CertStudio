@@ -17,7 +17,7 @@ Choose **Templates → Upload template**. Select a PNG, JPEG, or WebP image up t
 
 1. Select **Place names**. Drag the name, tap its location, or move it with the arrow keys. Hold Shift for larger steps. Use the side handles to adjust the available width.
 2. Open **Recipients** to add a CSV or paste names. Existing recipients stay in the project when you change templates.
-3. Select **Position names** to check different people in the preview. The same placement and styling apply to all enabled recipients. Long names shrink to fit by default.
+3. Select **Position CSV fields** to check different people in the preview. The same placement and styling apply to all enabled recipients. Long values shrink to fit by default.
 4. Choose **Export** to download the certificates. Use **Save template** to reuse your design under **More → My templates**.
 
 ## Customize logos and artwork
@@ -44,6 +44,10 @@ CertStudio intentionally shows an editable review table before generation instea
 
 ## Merge fields
 
+Import a CSV with headers such as `Name,Course,Date,Award` in **Recipients**. Open **Position CSV fields** or **Editor → CSV fields** on any template. Choose **Add CSV field** to insert a column. Existing fields such as the recipient name or issue date can be selected directly. Drag each field into place and adjust its font, color, alignment, and width independently. Switch recipients to check long values before exporting.
+
+Removing an added field leaves the source column intact. Every placed field needs a value for each enabled recipient or a shared default. **Advanced editor** also offers the imported columns for use inside longer text.
+
 Certificate text can contain merge placeholders such as:
 
 ```text
@@ -59,6 +63,14 @@ Certificate text can contain merge placeholders such as:
 Imported column names can be renamed to match template fields, and custom field names are also supported.
 
 ## Design editor
+
+Use **Undo** and **Redo** above the certificate or press Ctrl/⌘ + Z and Ctrl/⌘ + Shift + Z. Ctrl + Y also redoes an edit. One drag counts as one edit. The last 50 design edits are available across editor modes until you reload or replace the design. Recipient data is separate.
+
+Zoom from 50% to 400% using the minus and plus buttons. At higher zoom levels, turn on the hand tool to pan, then toggle it off to resume editing. **Fit to view** restores the full certificate at 100%. The exported page size and image quality are independent of zoom.
+
+**Snap** starts enabled for CSV fields, images, and the advanced editor. Drag near a page edge, the center of the page, or another layer’s edges or center to see alignment guides. Hold Alt while dragging to bypass snapping, or toggle **Snap** off for free placement. The guides disappear when you release the item and never appear in exports.
+
+The gallery shows six templates at a time. Search and category filters cover the full library and reset the results to the first page.
 
 The certificate canvas supports:
 

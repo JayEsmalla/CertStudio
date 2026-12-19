@@ -1,3 +1,7 @@
+import CanvasViewport from './CanvasViewport'
+import { useAlignment } from './AlignmentGuides'
+import { createCsvField, fieldKey, placementFields } from '../services/fieldPlacement'
+import { getMergeFieldLabel } from '../utils/mergeFields'
 import { useMemo, useRef, useState } from 'react'
 import type { PointerEvent } from 'react'
 import {
@@ -9,6 +13,8 @@ import {
   Move,
   AlignHorizontalJustifyCenter,
   Type,
+  Trash2,
+  Plus,
   Users,
 } from 'lucide-react'
 import { fonts } from '../data/fonts'
@@ -19,23 +25,60 @@ import CertificatePreview from './CertificatePreview'
 
 type Props = {
   template: CertificateTemplate
-  field: CertificateTextElement
   dataset: RecipientDataset
   onChange: (template: CertificateTemplate) => void
   onRecipients: () => void
 }
 
-export default function NamePlacementPanel({ template, field, dataset, onChange, onRecipients }: Props) {
-  const recipients = useMemo(
-    () => dataset.rows.filter((row) => row.enabled && row.values.name?.trim()),
-    [dataset.rows],
+export default function NamePlacementPanel({ template, dataset, onChange, onRecipients }: Props) {
+  const alignment = useAlignment(template)
+  const [activeId, select] = useState('')
+  const fields = placementFields(template)
+  const field = fields.find((e) => e.id === activeId) ?? fields.find((e) => fieldKey(e) === 'name') ?? fields[0]
+  const available = dataset.fields.filter((key) => !fields.some((e) => fieldKey(e) === key))
+  function add(key: string) {
+    if (!available.includes(key)) return
+    const next = createCsvField(template, key)
+    onChange({ ...template, elements: [...template.elements, next] })
+    select(next.id)
+  }
+  const picker = (
+    <div className="field-picker">
+      {available.length ? (
+        <label>
+          <Plus size={16} />
+          <select aria-label="Add CSV field" value="" onChange={(e) => add(e.target.value)}>
+            <option value="" disabled>
+              Add CSV field
+            </option>
+            {available.map((key) => (
+              <option key={key} value={key}>
+                {getMergeFieldLabel(key)}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : (
+        <button onClick={onRecipients}>
+          <Users size={16} />
+          {dataset.rows.length ? 'Manage recipient columns' : 'Import CSV or paste names'}
+        </button>
+      )}
+    </div>
   )
+  const recipients = useMemo(() => dataset.rows.filter((row) => row.enabled), [dataset.rows])
   const [recipientId, setRecipientId] = useState('')
   const preview = recipients.find((row) => row.id === recipientId) ?? recipients[0]
-  const lineWidth = field.preferredWidth ?? field.width
   const [sizeDraft, setSizeDraft] = useState<string | null>(null)
   const drag = useRef<{ pointer: number; offsetX: number; offsetY: number; resize: boolean } | null>(null)
-  const handle = useRef<HTMLButtonElement>(null)
+  if (!field)
+    return (
+      <section className="generate-empty">
+        <strong>Add a field to position it</strong>
+        {picker}
+      </section>
+    )
+  const lineWidth = field.preferredWidth ?? field.width
   const { width, height } = template
   const centerX = field.x + field.width / 2
   const centerY = field.y + field.height / 2
@@ -70,12 +113,19 @@ export default function NamePlacementPanel({ template, field, dataset, onChange,
   function start(e: PointerEvent<HTMLDivElement>) {
     if (!e.isPrimary || e.button !== 0) return
     const { x, y } = point(e)
-    const hit = e.target === handle.current
-    const resize = e.target instanceof HTMLElement && e.target.hasAttribute('data-resize')
-    handle.current?.focus({ preventScroll: true })
+    const button = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-field]')
+    const hit = fields.find((item) => item.id === button?.dataset.field)
+    const resize = (e.target as HTMLElement).hasAttribute('data-resize')
+    if (hit) select(hit.id)
+    ;(button ?? e.currentTarget.querySelector<HTMLButtonElement>('.name-handle'))?.focus({ preventScroll: true })
     e.currentTarget.setPointerCapture(e.pointerId)
-    drag.current = { pointer: e.pointerId, offsetX: hit ? x - centerX : 0, offsetY: hit ? y - centerY : 0, resize }
-    if (!hit && !resize) place(x, y)
+    drag.current = {
+      pointer: e.pointerId,
+      offsetX: hit ? x - hit.x - hit.width / 2 : 0,
+      offsetY: hit ? y - hit.y - hit.height / 2 : 0,
+      resize,
+    }
+    if (!hit) place(x, y)
   }
   function move(e: PointerEvent<HTMLDivElement>) {
     const active = drag.current
@@ -85,7 +135,10 @@ export default function NamePlacementPanel({ template, field, dataset, onChange,
       const limit = Math.min(centerX, width - centerX) * 2
       const nextWidth = Math.round(Math.min(limit, Math.max(24, width * 0.08, Math.abs(x - centerX) * 2)))
       place(centerX, centerY, nextWidth)
-    } else place(x - active.offsetX, y - active.offsetY)
+    } else {
+      const moved = positionName(template, field, x - active.offsetX, y - active.offsetY, lineWidth)
+      update({ ...moved, ...alignment.align(moved, e.currentTarget.getBoundingClientRect().width, e.altKey) })
+    }
   }
   const alignments = [
     ['left', AlignLeft],
@@ -94,77 +147,115 @@ export default function NamePlacementPanel({ template, field, dataset, onChange,
   ] as const
 
   return (
-    <section className="placement-layout" aria-label="Name placement">
+    <section className="placement-layout" aria-label="Field placement">
       <div className="quick-preview-column">
         <div className="quick-preview-heading placement-toolbar">
           <strong>
             <Move size={18} />
-            Position names
+            Position fields
           </strong>
-          {preview ? (
+          {preview && (
             <select
               aria-label="Preview recipient"
               value={preview.id}
               onChange={(e) => setRecipientId(e.target.value)}
             >
-              {recipients.map((row) => (
+              {recipients.map((row, index) => (
                 <option key={row.id} value={row.id}>
-                  {row.values.name}
+                  {row.values.name || 'Recipient ' + (index + 1)}
                 </option>
               ))}
             </select>
-          ) : (
-            <button onClick={onRecipients}>
-              <Users size={16} />
-              Import names
-            </button>
           )}
         </div>
         <div className="quick-canvas-wrap placement-workspace">
-          <div
-            className="placement-canvas"
-            style={{ maxWidth: `${Math.min(115, (67 * width) / height)}vh` }}
-            onPointerDown={start}
-            onPointerMove={move}
-            onLostPointerCapture={() => {
-              drag.current = null
-            }}
-          >
-            <CertificatePreview template={template} data={preview?.values} />
-            <button
-              ref={handle}
-              className="name-handle"
-              aria-label="Move recipient name"
-              aria-describedby="placement-help"
-              style={{
-                left: (field.x / width) * 100 + '%',
-                top: (field.y / height) * 100 + '%',
-                width: (field.width / width) * 100 + '%',
-                height: (field.height / height) * 100 + '%',
-                transform: 'rotate(' + (field.rotation ?? 0) + 'deg)',
-              }}
-              onKeyDown={(e) => {
-                const step = e.shiftKey ? 10 : 1
-                if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) return
-                e.preventDefault()
-                place(
-                  centerX + (e.key === 'ArrowRight' ? step : e.key === 'ArrowLeft' ? -step : 0),
-                  centerY + (e.key === 'ArrowDown' ? step : e.key === 'ArrowUp' ? -step : 0),
-                )
+          <CanvasViewport template={template}>
+            {' '}
+            <div
+              className="placement-canvas"
+
+              onPointerDown={start}
+              onPointerMove={move}
+              onLostPointerCapture={() => {
+                alignment.clear()
+                drag.current = null
               }}
             >
-              <span data-resize="" aria-hidden="true" />
-              <span data-resize="" aria-hidden="true" />
-            </button>
-          </div>
-          <p id="placement-help">Drag the name or tap the page to place it. Use arrow keys to fine-tune.</p>
+              <CertificatePreview template={template} data={preview?.values} />
+              {fields.map((item) => (
+                <button
+                  key={item.id}
+                  data-field={item.id}
+                  aria-pressed={item === field}
+                  onFocus={() => select(item.id)}
+                  onClick={() => select(item.id)}
+                  className={item === field ? 'name-handle' : 'other-field'}
+                  aria-label={'Move ' + item.name}
+                  aria-describedby="placement-help"
+                  style={{
+                    left: (item.x / width) * 100 + '%',
+                    top: (item.y / height) * 100 + '%',
+                    width: (item.width / width) * 100 + '%',
+                    height: (item.height / height) * 100 + '%',
+                    transform: 'rotate(' + (item.rotation ?? 0) + 'deg)',
+                  }}
+                  onKeyDown={(e) => {
+                    const step = e.shiftKey ? 10 : 1
+                    if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) return
+                    e.preventDefault()
+                    place(
+                      centerX + (e.key === 'ArrowRight' ? step : e.key === 'ArrowLeft' ? -step : 0),
+                      centerY + (e.key === 'ArrowDown' ? step : e.key === 'ArrowUp' ? -step : 0),
+                    )
+                  }}
+                >
+                  {item === field && (
+                    <>
+                      <span data-resize="" aria-hidden="true" />
+                      <span data-resize="" aria-hidden="true" />
+                    </>
+                  )}
+                </button>
+              ))}
+              {alignment.lines}
+            </div>
+          </CanvasViewport>
+          <p id="placement-help">
+            Drag or tap to place. Hold Alt to bypass snapping, or use the arrow keys to fine-tune.
+          </p>
         </div>
       </div>
       <aside className="quick-form-card">
+        <div className="quick-section field-list">
+          <div className="quick-section-heading">
+            <strong>Certificate fields</strong>
+          </div>
+          <div className="field-chips">
+            {fields.map((item) => (
+              <button key={item.id} aria-pressed={field === item} onClick={() => select(item.id)}>
+                {item.name}
+              </button>
+            ))}
+          </div>
+          {picker}
+        </div>
         <div className="quick-section">
           <div className="quick-section-heading">
             <Type size={18} />
-            <strong>Recipient name</strong>
+            <strong>{field.name}</strong>
+            {field.id.startsWith('csv-field-') && (
+              <button
+                className="remove-field"
+                aria-label={'Remove ' + field.name}
+                onClick={() => {
+                  onChange({ ...template, elements: template.elements.filter((e) => e.id !== field.id) })
+                  select('')
+                }}
+              >
+                <Trash2 size={16} />
+                Remove
+              </button>
+            )}
           </div>
           <div className="quick-field-grid">
             <div className="name-type-row">
@@ -257,7 +348,7 @@ export default function NamePlacementPanel({ template, field, dataset, onChange,
                 checked={field.autoFit ?? false}
                 onChange={(e) => update({ autoFit: e.target.checked })}
               />
-              Fit long names automatically
+              Fit long values automatically
             </label>
           </div>
         </div>

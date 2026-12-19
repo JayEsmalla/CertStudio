@@ -1,3 +1,4 @@
+import { useAlignment } from './AlignmentGuides'
 import { imageSource, visibleElements } from '../utils/imageLayers'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react'
@@ -182,6 +183,7 @@ export default function CertificatePreview({
   data,
   ariaDescribedBy,
 }: CertificatePreviewProps) {
+  const alignment = useAlignment(template)
   const canvasRef = useRef<HTMLDivElement>(null)
   const dragRef = useRef<DragState | null>(null)
   const units = (value?: number) => (value === undefined ? undefined : `${(value / template.width) * 100}cqw`)
@@ -218,10 +220,18 @@ export default function CertificatePreview({
     const dy = ((event.clientY - drag.startClientY) / rect.height) * template.height
 
     if (drag.mode === 'move') {
-      onTransformElement(drag.element.id, {
-        x: Math.round(clamp(drag.element.x + dx, 0, template.width - drag.element.width)),
-        y: Math.round(clamp(drag.element.y + dy, 0, template.height - drag.element.height)),
-      })
+      onTransformElement(
+        drag.element.id,
+        alignment.align(
+          {
+            ...drag.element,
+            x: Math.round(clamp(drag.element.x + dx, 0, template.width - drag.element.width)),
+            y: Math.round(clamp(drag.element.y + dy, 0, template.height - drag.element.height)),
+          },
+          rect.width,
+          event.altKey,
+        ),
+      )
       return
     }
 
@@ -232,6 +242,7 @@ export default function CertificatePreview({
   }
 
   const stopDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
+    alignment.clear()
     if (dragRef.current) {
       try {
         event.currentTarget.releasePointerCapture(event.pointerId)
@@ -293,6 +304,7 @@ export default function CertificatePreview({
       onPointerMove={continueDrag}
       onPointerUp={stopDrag}
       onPointerCancel={stopDrag}
+      onLostPointerCapture={stopDrag}
     >
       {visibleElements(template).map((element) => {
         const editable =
@@ -378,6 +390,7 @@ export default function CertificatePreview({
           </div>
         )
       })}
+      {alignment.lines}
     </div>
   )
 }
