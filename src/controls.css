@@ -1,0 +1,185 @@
+.confirm-dialog {
+  width: min(420px, calc(100% - 32px));
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 0;
+  color: var(--ink);
+  box-shadow: 0 18px 70px #11162e33;
+}
+.confirm-dialog::backdrop {
+  background: #10153066;
+  backdrop-filter: blur(4px);
+}
+.confirm-dialog > div {
+  padding: 24px;
+}
+.confirm-dialog header,
+.confirm-dialog footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.confirm-dialog header span {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: #fff0f2;
+  color: var(--red);
+}
+.confirm-dialog header button {
+  padding: 7px;
+  border-radius: 50%;
+  color: var(--muted);
+}
+.confirm-dialog h2 {
+  font-size: 23px;
+  margin: 18px 0 8px;
+}
+.confirm-dialog p {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.confirm-dialog footer {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  margin-top: 24px;
+}
+.confirm-dialog .confirm-action {
+  background: var(--red);
+  border-color: var(--red);
+  color: white;
+}
+.confirm-dialog .confirm-action:hover:not(:disabled) {
+  color: white;
+  background: #98233c;
+  border-color: #98233c;
+}
+select {
+  appearance: none;
+  cursor: pointer;
+  padding-right: 32px !important;
+  background: white
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23575b75' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E")
+    right 10px center no-repeat;
+  text-overflow: ellipsis;
+}
+select:hover,
+.more-filter:focus-within {
+  border-color: #aaa1ed;
+}
+@supports (appearance: base-select) {
+  select,
+  select::picker(select) {
+    appearance: base-select;
+  }
+  select::picker-icon {
+    display: none;
+  }
+  select::picker(select) {
+    min-width: min(190px, 88vw);
+    max-width: 90vw;
+    max-height: min(360px, 50vh);
+    margin-block: 5px;
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    color: var(--ink);
+    box-shadow: 0 8px 25px #17153c20;
+    padding: 5px;
+    font:
+      500 14px 'DM Sans',
+      sans-serif;
+  }
+  select option {
+    padding: 9px 11px;
+    border-radius: 7px;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+  }
+  select option::checkmark {
+    order: 1;
+    margin-left: auto;
+  }
+  select option:hover,
+  select option:focus-visible {
+    background: var(--paper);
+  }
+  select option:checked {
+    background: var(--pale);
+    color: var(--brand);
+  }
+}
+input[type='checkbox'] {
+  appearance: none;
+  border-radius: 5px;
+  padding: 0;
+  background: white;
+  border: 1.5px solid #b5b9cc;
+}
+input[type='checkbox']:checked {
+  border-color: var(--brand);
+  background: var(--brand)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 8 3 3 7-7' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / 15px no-repeat;
+}
+input[type='range'] {
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+input[type='range']::-webkit-slider-runnable-track {
+  height: 6px;
+  background: #dedbf7;
+  border-radius: 8px;
+}
+input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  background: var(--brand);
+  border: 2px solid white;
+  box-shadow: 0 0 0 1px #9487ff;
+  margin-top: -5px;
+  border-radius: 50%;
+}
+input[type='range']::-moz-range-track {
+  height: 6px;
+  background: #dedbf7;
+  border-radius: 8px;
+}
+input[type='range']::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  background: var(--brand);
+  border: 2px solid white;
+  border-radius: 50%;
+}
+input[type='color']::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+input[type='color']::-webkit-color-swatch {
+  border: 0;
+  border-radius: 5px;
+}
+input[type='number'] {
+  appearance: textfield;
+}
+input[type='number']::-webkit-inner-spin-button {
+  appearance: none;
+}
+.export-option small {
+  overflow-wrap: anywhere;
+}
+.export-option > span:nth-child(2) {
+  min-width: 0;
+}
+@media (forced-colors: active) {
+  input[type='checkbox'],
+  input[type='range'],
+  select {
+    appearance: auto;
+  }
+}

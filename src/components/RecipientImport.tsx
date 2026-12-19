@@ -1,3 +1,4 @@
+import { useConfirmation } from './Confirmation'
 import { ClipboardList, Download, FileSpreadsheet, Plus, Upload, X } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import type { RecipientDataset } from '../types/recipients'
@@ -39,19 +40,18 @@ export default function RecipientImport({ dataset, onImport }: Props) {
     setReplace(false)
     setError('')
   }
-  function apply(incoming: RecipientDataset) {
+  const confirmAction = useConfirmation()
+  async function apply(incoming: RecipientDataset) {
     try {
       const result = combineRecipients(dataset, incoming, !append)
       if (
         !append &&
         hasRows &&
-        !window.confirm(
-          'Replace all ' +
-            dataset.rows.length +
-            ' current recipients with ' +
-            incoming.rows.length +
-            ' imported rows?',
-        )
+        !(await confirmAction(
+          'Replace recipient list?',
+          `Replace the current list (${dataset.rows.length}) with the imported list (${incoming.rows.length}).`,
+          'Replace list',
+        ))
       )
         return
       onImport(result, append)
@@ -70,7 +70,7 @@ export default function RecipientImport({ dataset, onImport }: Props) {
     setBusy(true)
     setError('')
     try {
-      apply(await importRecipientFile(files[0]))
+      await apply(await importRecipientFile(files[0]))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not read this file.')
     } finally {

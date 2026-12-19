@@ -1,3 +1,5 @@
+import { getTemplateMergeValues, resolveMergeFields } from '../utils/mergeFields'
+import { visibleElements } from '../utils/imageLayers'
 import type JSZipInstance from 'jszip'
 import { EXPORT_LIMITS } from '../config/limits'
 import type { CertificateTemplate } from '../types/certificate'
@@ -5,10 +7,10 @@ import type { RecipientRow } from '../types/recipients'
 
 type ProgressCallback = (completed: number, total: number, label: string) => void
 type RenderRecipient = (row: RecipientRow, index: number) => Promise<HTMLElement>
-type PdfConstructor = typeof import('jspdf')['jsPDF']
+type PdfConstructor = (typeof import('jspdf'))['jsPDF']
 type PdfInstance = InstanceType<PdfConstructor>
 
-type Html2Canvas = typeof import('html2canvas')['default']
+type Html2Canvas = (typeof import('html2canvas'))['default']
 type ZipConstructor = new () => JSZipInstance
 
 let html2CanvasPromise: Promise<Html2Canvas> | null = null
@@ -43,17 +45,53 @@ function throwIfAborted(signal?: AbortSignal) {
 
 function sanitizeFilename(value: string) {
   const cleaned = value
-    .normalize('NFKD')
+    .normalize('NFC')
+    .replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, '')
     .replace(/[\\/:*?"<>|]+/g, '-')
     .replace(/\s+/g, ' ')
     .trim()
     .replace(/[. ]+$/g, '')
-  return cleaned || 'certificate'
+  const safe = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(cleaned) ? '_' + cleaned : cleaned
+  let bytes = 0
+  const encoder = new TextEncoder()
+  let result = ''
+  for (const character of safe) {
+    bytes += encoder.encode(character).length
+    if (bytes > 190) break
+    result += character
+  }
+  return result.replace(/[. ]+$/g, '') || 'certificate'
 }
 
-function recipientLabel(row: RecipientRow, index: number) {
-  const preferred = row.values.name || row.values.full_name || row.values.recipient || row.values.participant
-  return sanitizeFilename(preferred || `recipient-${index + 1}`)
+export function recipientLabel(template: CertificateTemplate, row: RecipientRow, index: number) {
+  const values = getTemplateMergeValues(template, row.values) ?? {}
+  const texts = visibleElements(template).filter((e) => e.type === 'text')
+  const field =
+    texts.find((e) => e.id === template.nameElementId) ??
+    texts.find((e) => e.id === 'name' || e.id.endsWith('-name') || e.name === 'Recipient name') ??
+    texts.find((e) => /^{{\s*name\s*}}$/.test(e.text.trim()))
+  const rendered = field && resolveMergeFields(field.text, values, false).trim()
+  const name =
+    rendered ||
+    values.name ||
+    values.full_name ||
+    values.recipient ||
+    values.participant ||
+    `recipient-${index + 1}`
+  return sanitizeFilename(field?.uppercase ? name.toUpperCase() : name)
+}
+
+export function batchLabel(template: CertificateTemplate, rows: RecipientRow[], offset = 0) {
+  const first = recipientLabel(template, rows[0], offset)
+  return rows.length === 1 ? first : first + ' and ' + (rows.length - 1) + ' more'
+}
+
+function uniquePdfName(label: string, used: Set<string>) {
+  let candidate = label
+  let suffix = 2
+  while (used.has(candidate.toLowerCase())) candidate = label + ' (' + suffix++ + ')'
+  used.add(candidate.toLowerCase())
+  return candidate + '.pdf'
 }
 
 function downloadBlob(blob: Blob, filename: string) {
@@ -77,15 +115,17 @@ async function waitForAssets(element: HTMLElement, signal?: AbortSignal) {
   throwIfAborted(signal)
 
   const images = [...element.querySelectorAll('img')]
-  await Promise.all(images.map((image) => {
-    if (image.complete) return Promise.resolve()
-    return new Promise<void>((resolve) => {
-      const done = () => resolve()
-      image.addEventListener('load', done, { once: true })
-      image.addEventListener('error', done, { once: true })
-      signal?.addEventListener('abort', done, { once: true })
-    })
-  }))
+  await Promise.all(
+    images.map((image) => {
+      if (image.complete) return Promise.resolve()
+      return new Promise<void>((resolve) => {
+        const done = () => resolve()
+        image.addEventListener('load', done, { once: true })
+        image.addEventListener('error', done, { once: true })
+        signal?.addEventListener('abort', done, { once: true })
+      })
+    }),
+  )
   throwIfAborted(signal)
 }
 
@@ -105,13 +145,17 @@ async function captureCertificate(element: HTMLElement, signal?: AbortSignal) {
         if (fit === 'fill' || !image.naturalWidth || !image.naturalHeight) continue
         const frame = image.parentElement!
         const scale = (fit === 'cover' ? Math.max : Math.min)(
-          frame.clientWidth / image.naturalWidth, frame.clientHeight / image.naturalHeight,
+          frame.clientWidth / image.naturalWidth,
+          frame.clientHeight / image.naturalHeight,
         )
         const width = image.naturalWidth * scale
         const height = image.naturalHeight * scale
         Object.assign(image.style, {
-          position: 'absolute', width: width + 'px', height: height + 'px',
-          left: (frame.clientWidth - width) / 2 + 'px', top: (frame.clientHeight - height) / 2 + 'px',
+          position: 'absolute',
+          width: width + 'px',
+          height: height + 'px',
+          left: (frame.clientWidth - width) / 2 + 'px',
+          top: (frame.clientHeight - height) / 2 + 'px',
         })
       }
     },
@@ -123,12 +167,12 @@ async function captureCertificate(element: HTMLElement, signal?: AbortSignal) {
 }
 
 function pdfOrientation(template: CertificateTemplate) {
-  return template.width >= template.height ? 'landscape' as const : 'portrait' as const
+  return template.width >= template.height ? ('landscape' as const) : ('portrait' as const)
 }
 
-function pageSize(template:CertificateTemplate):[number,number]{
-  const {width,height}=template.printSize ?? template
-  return [width,height]
+function pageSize(template: CertificateTemplate): [number, number] {
+  const { width, height } = template.printSize ?? template
+  return [width, height]
 }
 
 async function createPdf(template: CertificateTemplate) {
@@ -156,7 +200,9 @@ function chunk<T>(items: T[], size: number) {
 }
 
 function partSuffix(partIndex: number, partCount: number) {
-  return partCount > 1 ? `-part-${String(partIndex + 1).padStart(2, '0')}-of-${String(partCount).padStart(2, '0')}` : ''
+  return partCount > 1
+    ? `-part-${String(partIndex + 1).padStart(2, '0')}-of-${String(partCount).padStart(2, '0')}`
+    : ''
 }
 
 export async function exportSinglePdf(
@@ -168,7 +214,7 @@ export async function exportSinglePdf(
   signal?: AbortSignal,
 ) {
   throwIfAborted(signal)
-  const label = recipientLabel(row, index)
+  const label = recipientLabel(template, row, index)
   onProgress?.(0, 1, `Rendering ${label}`)
   const element = await renderRecipient(row, index)
   const canvas = await captureCertificate(element, signal)
@@ -199,7 +245,7 @@ export async function exportCombinedPdf(
     for (let localIndex = 0; localIndex < part.length; localIndex += 1) {
       const row = part[localIndex]
       const globalIndex = globalOffset + localIndex
-      const label = recipientLabel(row, globalIndex)
+      const label = recipientLabel(template, row, globalIndex)
       onProgress?.(completed, rows.length, `Rendering ${label}`)
       const element = await renderRecipient(row, globalIndex)
       const canvas = await captureCertificate(element, signal)
@@ -211,11 +257,15 @@ export async function exportCombinedPdf(
 
     throwIfAborted(signal)
     const suffix = partSuffix(partIndex, parts.length)
-    downloadBlob(pdf.output('blob'), `${sanitizeFilename(template.name)}-certificates${suffix}.pdf`)
+    downloadBlob(pdf.output('blob'), `${batchLabel(template, part, globalOffset)}${suffix}.pdf`)
     await nextTask()
   }
 
-  onProgress?.(rows.length, rows.length, parts.length > 1 ? `${parts.length} PDF parts ready` : 'Combined PDF ready')
+  onProgress?.(
+    rows.length,
+    rows.length,
+    parts.length > 1 ? `${parts.length} PDF parts ready` : 'Combined PDF ready',
+  )
 }
 
 export async function exportIndividualZip(
@@ -228,6 +278,7 @@ export async function exportIndividualZip(
   if (!rows.length) throw new Error('There are no enabled recipients to export.')
   const parts = chunk(rows, EXPORT_LIMITS.zipPartSize)
   const Zip = await loadZipConstructor()
+  const used = new Set<string>()
   let completed = 0
 
   for (let partIndex = 0; partIndex < parts.length; partIndex += 1) {
@@ -240,29 +291,32 @@ export async function exportIndividualZip(
     for (let localIndex = 0; localIndex < part.length; localIndex += 1) {
       const row = part[localIndex]
       const globalIndex = globalOffset + localIndex
-      const label = recipientLabel(row, globalIndex)
+      const label = recipientLabel(template, row, globalIndex)
       onProgress?.(completed, rows.length, `Creating PDF for ${label}`)
       const element = await renderRecipient(row, globalIndex)
       const canvas = await captureCertificate(element, signal)
       const pdf = await createPdf(template)
       addCanvasToCurrentPage(pdf, canvas, template)
-      const sequence = String(globalIndex + 1).padStart(Math.max(3, String(rows.length).length), '0')
-      folder.file(`${sequence}-${label}.pdf`, pdf.output('arraybuffer'))
+      folder.file(uniquePdfName(label, used), pdf.output('arraybuffer'))
       completed += 1
       await nextTask()
     }
 
     throwIfAborted(signal)
     onProgress?.(completed, rows.length, `Packaging archive ${partIndex + 1} of ${parts.length}`)
-    const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } })
+    const blob = await zip.generateAsync({
+      type: 'blob',
+      compression: 'DEFLATE',
+      compressionOptions: { level: 6 },
+    })
     throwIfAborted(signal)
     const suffix = partSuffix(partIndex, parts.length)
-    downloadBlob(blob, `${sanitizeFilename(template.name)}-individual-certificates${suffix}.zip`)
+    downloadBlob(blob, `${batchLabel(template, part, globalOffset)}${suffix}.zip`)
     await nextTask()
   }
 
   onProgress?.(rows.length, rows.length, parts.length > 1 ? `${parts.length} ZIP parts ready` : 'ZIP ready')
 }
 
-export const __exportTestUtils = { sanitizeFilename, recipientLabel, chunk, partSuffix }
+export const __exportTestUtils = { sanitizeFilename, recipientLabel, uniquePdfName, chunk, partSuffix }
 export type { ProgressCallback, RenderRecipient }

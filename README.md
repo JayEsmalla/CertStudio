@@ -82,6 +82,8 @@ No server account is required for the current local-first workflow.
 
 ## Export options
 
+Individual PDFs use the name on the certificate, such as `María Santos.pdf`. Duplicate names in a ZIP receive a suffix such as ` (2)`. Combined PDFs and ZIP archives use the first recipient’s name and the number of additional people in that file. Characters that are unsafe for filenames are replaced or removed.
+
 CertStudio renders exports from the same certificate component used for previewing, reducing the risk of preview/export layout differences.
 
 Available outputs:

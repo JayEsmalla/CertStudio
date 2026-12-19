@@ -1,3 +1,4 @@
+import { useConfirmation } from './components/Confirmation'
 import { upgradeStudioArtwork } from './data/collection'
 import {
   ArrowRight,
@@ -57,6 +58,7 @@ const designSnapshot = (template: CertificateTemplate) =>
 const cloneTemplate = (template: CertificateTemplate): CertificateTemplate => structuredClone(template)
 
 export default function App() {
+  const confirmAction = useConfirmation()
   const [activeStep, setActiveStep] = useState<WorkflowStep>('templates')
   const [editorMode, setEditorMode] = useState<'quick' | 'images' | 'advanced'>('quick')
   const [selectedTemplate, setSelectedTemplate] = useState<CertificateTemplate>(() =>
@@ -160,11 +162,15 @@ export default function App() {
     window.scrollTo(0, 0)
   }, [activeStep, editorMode])
 
-  const useTemplate = (template: CertificateTemplate) => {
+  const useTemplate = async (template: CertificateTemplate) => {
     const original = availableTemplates.find((item) => item.id === selectedTemplate.id)
     if (
       (!original || designSnapshot(original) !== designSnapshot(selectedTemplate)) &&
-      !window.confirm('Replace your current design? Your recipient list will stay.')
+      !(await confirmAction(
+        'Replace current design?',
+        'Unsaved design changes will be lost. Your recipient list will stay.',
+        'Replace design',
+      ))
     )
       return
     setSelectedTemplate(cloneTemplate(template))
@@ -190,12 +196,14 @@ export default function App() {
     setExternalUpdate(false)
   }
 
-  const startNewProject = () => {
+  const startNewProject = async () => {
     if (
       (recipients.rows.length || designSnapshot(defaultTemplate) !== designSnapshot(selectedTemplate)) &&
-      !window.confirm(
-        'Start a new project? This clears the current design and recipients. Saved templates will stay.',
-      )
+      !(await confirmAction(
+        'Start a new project?',
+        'This clears the current design and recipients. Saved templates will stay.',
+        'Start new project',
+      ))
     )
       return
     void clearProject().catch(() => setSaveState('error'))
@@ -226,7 +234,14 @@ export default function App() {
   }
 
   const removeCustomTemplate = async (template: CertificateTemplate) => {
-    if (!window.confirm('Delete this template from your library?')) return
+    if (
+      !(await confirmAction(
+        'Delete template?',
+        '“' + template.name + '” will be removed from your library.',
+        'Delete template',
+      ))
+    )
+      return
     try {
       await deleteCustomTemplate(template.id)
       setCustomTemplates((current) => current.filter((item) => item.id !== template.id))

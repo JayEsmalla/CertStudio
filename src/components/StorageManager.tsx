@@ -1,3 +1,4 @@
+import {useConfirmation} from './Confirmation'
 import { useEffect, useRef, useState } from 'react'
 import {
   clearAllLocalData,
@@ -27,6 +28,7 @@ function formatBytes(bytes: number | null) {
 }
 
 export default function StorageManager({ open, onClose, project, autosaveEnabled, onAutosaveChange, onRestore, onClear }: StorageManagerProps) {
+  const confirmAction = useConfirmation()
   const [health, setHealth] = useState<StorageHealth | null>(null)
   const [message, setMessage] = useState('')
   const fileRef = useRef<HTMLInputElement>(null)
@@ -104,7 +106,7 @@ export default function StorageManager({ open, onClose, project, autosaveEnabled
   }
 
   const clear = async () => {
-    if (!window.confirm('Clear every locally saved CertStudio project, custom template, and uploaded asset on this browser? This cannot be undone.')) return
+    if (!(await confirmAction('Clear all local data?', 'This permanently deletes the project, saved templates, and uploaded images on this browser.', 'Clear all data'))) return
     try {
       await clearAllLocalData()
       onClear()

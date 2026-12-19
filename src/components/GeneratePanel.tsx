@@ -1,7 +1,10 @@
 import { Files, FileArchive, FileText, Download } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import CertificatePreview from './CertificatePreview'
+import { EXPORT_LIMITS } from '../config/limits'
 import {
+  batchLabel,
+  recipientLabel,
   exportCombinedPdf,
   exportIndividualZip,
   exportSinglePdf,
@@ -31,6 +34,15 @@ function nextPaint() {
 
 export default function GeneratePanel({ template, dataset, onBack }: GeneratePanelProps) {
   const enabledRows = useMemo(() => dataset.rows.filter((row) => row.enabled), [dataset.rows])
+  const options = useMemo(
+    () =>
+      enabledRows.map((row, index) => (
+        <option key={row.id} value={row.id}>
+          {recipientLabel(template, row, index)}
+        </option>
+      )),
+    [enabledRows, template],
+  )
   const integrity = useMemo(() => analyzeRecipientIntegrity(template, dataset), [dataset, template])
   const [selectedId, setSelectedId] = useState(enabledRows[0]?.id ?? '')
   const [activeExport, setActiveExport] = useState<ExportMode>(null)
@@ -127,11 +139,7 @@ export default function GeneratePanel({ template, dataset, onBack }: GeneratePan
                 onChange={(event) => setSelectedId(event.target.value)}
                 disabled={Boolean(activeExport)}
               >
-                {enabledRows.map((row, index) => (
-                  <option key={row.id} value={row.id}>
-                    {row.values.name || `Recipient ${index + 1}`}
-                  </option>
-                ))}
+                {options}
               </select>
             </div>
             <CertificatePreview
@@ -162,7 +170,11 @@ export default function GeneratePanel({ template, dataset, onBack }: GeneratePan
               </span>
               <span>
                 <strong>Combined PDF</strong>
-                <small>Up to 250 certificates per file.</small>
+                <small>
+                  {enabledRows.length > EXPORT_LIMITS.combinedPdfPartSize
+                    ? 'Up to 250 certificates per file.'
+                    : batchLabel(template, enabledRows) + '.pdf'}
+                </small>
               </span>
               <Download size={18} />
             </button>
@@ -178,7 +190,11 @@ export default function GeneratePanel({ template, dataset, onBack }: GeneratePan
               </span>
               <span>
                 <strong>ZIP of individual PDFs</strong>
-                <small>One file per person, up to 100 per ZIP.</small>
+                <small>
+                  {enabledRows.length > EXPORT_LIMITS.zipPartSize
+                    ? 'Up to 100 named PDFs per ZIP.'
+                    : batchLabel(template, enabledRows) + '.zip'}
+                </small>
               </span>
               <Download size={18} />
             </button>
@@ -194,7 +210,9 @@ export default function GeneratePanel({ template, dataset, onBack }: GeneratePan
               </span>
               <span>
                 <strong>Selected recipient PDF</strong>
-                <small>Only the certificate shown here.</small>
+                <small>
+                  {selectedRow && recipientLabel(template, selectedRow, enabledRows.indexOf(selectedRow)) + '.pdf'}
+                </small>
               </span>
               <Download size={18} />
             </button>
